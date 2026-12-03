@@ -1,0 +1,24 @@
+# Dependencies & build outputs
+node_modules/
+apps/desktop/dist/
+apps/desktop/src-tauri/target/
+
+# Large local AI runtimes & model weights (downloaded locally in-app)
+engines/
+models/
+
+# Local SQLite databases, audio recordings, and logs
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.wav
+*.wav.part
+*.pcm
+*.log
+
+# Archives & OS/editor clutter
+*.zip
+*.tar.gz
+.DS_Store
+Thumbs.db
