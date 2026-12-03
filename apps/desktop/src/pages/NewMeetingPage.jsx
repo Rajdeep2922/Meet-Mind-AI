@@ -323,140 +323,155 @@ export function NewMeetingPage({
       <ConsentBanner />
 
       <form className="card form-stack" onSubmit={handleStart}>
-        <div className="two-col-grid">
-          <div className="field-group">
-            <label className="field-label" htmlFor="meeting-title">
-              Meeting Title
-            </label>
-            <input
-              id="meeting-title"
-              className="input"
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g., Weekly Engineering Sync"
-              required
-            />
+        <section className="form-section" aria-label="Session Details">
+          <div className="form-section-header">
+            <h2 className="form-section-title">Session Details</h2>
+            <span className="form-section-desc">Label this recording for meeting history</span>
           </div>
+          <div className="two-col-grid">
+            <div className="field-group">
+              <label className="field-label" htmlFor="meeting-title">
+                Meeting Title
+              </label>
+              <input
+                id="meeting-title"
+                className="input"
+                type="text"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="e.g., Weekly Engineering Sync"
+                required
+              />
+            </div>
 
-          <div className="field-group">
-            <label className="field-label" htmlFor="platform-hint">
-              Meeting Platform (Optional Tag)
-            </label>
-            <select
-              id="platform-hint"
-              className="input"
-              value={platformHint}
-              onChange={(e) => setPlatformHint(e.target.value)}
-            >
-              {PLATFORMS.map((p) => (
-                <option key={p} value={p}>
-                  {p}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <div className="field-group">
-          <span className="field-label">Capture Stream Mode</span>
-          <div className="chip-group">
-            {[
-              { id: "both", label: "Dual Stream (System Audio + Microphone)" },
-              { id: "system_only", label: "System Audio Only (Track A)" },
-              { id: "mic_only", label: "Microphone Only (Track B)" },
-            ].map((mode) => (
-              <button
-                key={mode.id}
-                type="button"
-                className={`chip-toggle ${captureMode === mode.id ? "is-selected" : ""}`}
-                onClick={() => setCaptureMode(mode.id)}
+            <div className="field-group">
+              <label className="field-label" htmlFor="platform-hint">
+                Meeting Platform (Optional Tag)
+              </label>
+              <select
+                id="platform-hint"
+                className="input"
+                value={platformHint}
+                onChange={(e) => setPlatformHint(e.target.value)}
               >
-                {mode.label}
-              </button>
-            ))}
+                {PLATFORMS.map((p) => (
+                  <option key={p} value={p}>
+                    {p}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
-        </div>
+        </section>
 
-        <div className="two-col-grid">
-          <div className="field-group">
-            <label className="field-label" htmlFor="cap-output">
-              Track A — System Output (Loopback)
-            </label>
-            <select
-              id="cap-output"
-              className="input"
-              value={outputId}
-              disabled={captureMode === "mic_only"}
-              onChange={(e) => setOutputId(e.target.value)}
-            >
-              <option value="">Follow System Default Output</option>
-              {(devices?.outputDevices || []).map((dev) => (
-                <option key={dev.id} value={dev.id}>
-                  {dev.name}
-                  {dev.isDefault ? " (Default)" : ""}
-                  {dev.sampleRate ? ` · ${dev.sampleRate} Hz` : ""}
-                </option>
-              ))}
-            </select>
-            {selectedOutObj?.advisory && (
-              <p className="field-hint warning-text">{selectedOutObj.advisory}</p>
-            )}
+        <section className="form-section" aria-label="Capture Streams and Devices">
+          <div className="form-section-header">
+            <h2 className="form-section-title">Audio Stream &amp; Devices</h2>
+            <span className="form-section-desc">Independent WASAPI tracks aligned on QPC time</span>
           </div>
 
           <div className="field-group">
-            <label className="field-label" htmlFor="cap-input">
-              Track B — Microphone Input
-            </label>
-            <select
-              id="cap-input"
-              className="input"
-              value={inputId}
-              disabled={captureMode === "system_only"}
-              onChange={(e) => setInputId(e.target.value)}
-            >
-              <option value="">Follow System Default Microphone</option>
-              {(devices?.inputDevices || []).map((dev) => (
-                <option key={dev.id} value={dev.id}>
-                  {dev.name}
-                  {dev.isDefault ? " (Default)" : ""}
-                  {dev.sampleRate ? ` · ${dev.sampleRate} Hz` : ""}
-                </option>
+            <span className="field-label">Capture Stream Mode</span>
+            <div className="chip-group">
+              {[
+                { id: "both", label: "Dual Stream (System Audio + Microphone)" },
+                { id: "system_only", label: "System Audio Only (Track A)" },
+                { id: "mic_only", label: "Microphone Only (Track B)" },
+              ].map((mode) => (
+                <button
+                  key={mode.id}
+                  type="button"
+                  className={`chip-toggle ${captureMode === mode.id ? "is-selected" : ""}`}
+                  onClick={() => setCaptureMode(mode.id)}
+                >
+                  {mode.label}
+                </button>
               ))}
-            </select>
-            {selectedInObj?.advisory && (
-              <p className="field-hint warning-text">{selectedInObj.advisory}</p>
-            )}
+            </div>
           </div>
-        </div>
 
-        {settings?.requireConsentAck && (
-          <label className="checkbox-row">
-            <input
-              type="checkbox"
-              checked={consentChecked}
-              onChange={(e) => setConsentChecked(e.target.checked)}
-            />
-            <span>
-              I confirm participants are aware local recording is taking place (required before start).
+          <div className="two-col-grid">
+            <div className="field-group">
+              <label className="field-label" htmlFor="cap-output">
+                Track A — System Output (Loopback)
+              </label>
+              <select
+                id="cap-output"
+                className="input"
+                value={outputId}
+                disabled={captureMode === "mic_only"}
+                onChange={(e) => setOutputId(e.target.value)}
+              >
+                <option value="">Follow System Default Output</option>
+                {(devices?.outputDevices || []).map((dev) => (
+                  <option key={dev.id} value={dev.id}>
+                    {dev.name}
+                    {dev.isDefault ? " (Default)" : ""}
+                    {dev.sampleRate ? ` · ${dev.sampleRate} Hz` : ""}
+                  </option>
+                ))}
+              </select>
+              {selectedOutObj?.advisory && (
+                <p className="field-hint warning-text">{selectedOutObj.advisory}</p>
+              )}
+            </div>
+
+            <div className="field-group">
+              <label className="field-label" htmlFor="cap-input">
+                Track B — Microphone Input
+              </label>
+              <select
+                id="cap-input"
+                className="input"
+                value={inputId}
+                disabled={captureMode === "system_only"}
+                onChange={(e) => setInputId(e.target.value)}
+              >
+                <option value="">Follow System Default Microphone</option>
+                {(devices?.inputDevices || []).map((dev) => (
+                  <option key={dev.id} value={dev.id}>
+                    {dev.name}
+                    {dev.isDefault ? " (Default)" : ""}
+                    {dev.sampleRate ? ` · ${dev.sampleRate} Hz` : ""}
+                  </option>
+                ))}
+              </select>
+              {selectedInObj?.advisory && (
+                <p className="field-hint warning-text">{selectedInObj.advisory}</p>
+              )}
+            </div>
+          </div>
+        </section>
+
+        <section className="form-section" aria-label="Confirmation and Launch">
+          {settings?.requireConsentAck && (
+            <label className="checkbox-row" style={{ marginTop: 0 }}>
+              <input
+                type="checkbox"
+                checked={consentChecked}
+                onChange={(e) => setConsentChecked(e.target.checked)}
+              />
+              <span>
+                I confirm participants are aware local recording is taking place (required before start).
+              </span>
+            </label>
+          )}
+
+          {errorMsg && <div className="notice-box notice-error compact">{errorMsg}</div>}
+
+          <div className="form-actions-bar">
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={busy || (settings?.requireConsentAck && !consentChecked)}
+            >
+              {busy ? "Starting Capture..." : "Start Meeting Assistant"}
+            </button>
+            <span className="muted-text" style={{ fontSize: "12.5px" }}>
+              Storage free: {recording?.freeDiskGb ?? "—"} GB
             </span>
-          </label>
-        )}
-
-        {errorMsg && <div className="notice-box notice-error compact">{errorMsg}</div>}
-
-        <div className="form-actions">
-          <button
-            type="submit"
-            className="btn btn-primary"
-            disabled={busy || (settings?.requireConsentAck && !consentChecked)}
-          >
-            {busy ? "Starting Capture..." : "Start Meeting Assistant"}
-          </button>
-          <span className="muted-text" style={{ fontSize: "12.5px" }}>
-            Storage free: {recording?.freeDiskGb ?? "—"} GB
-          </span>
-        </div>
+          </div>
+        </section>
       </form>
     </div>
   );

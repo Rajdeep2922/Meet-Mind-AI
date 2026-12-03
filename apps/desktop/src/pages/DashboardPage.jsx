@@ -1,6 +1,7 @@
 import { StatusBadge } from "../components/StatusBadge";
 import { IconRefresh } from "../components/Icons";
 import { formatBytes, formatDurationMs, formatMb, languageLabel } from "../utils/format";
+import { PROJECT_MILESTONE } from "../utils/projectStatus";
 
 export function DashboardPage({
   overview,
@@ -10,6 +11,8 @@ export function DashboardPage({
   meetings,
   recording,
   startupRecovery,
+  transcriptionReadiness,
+  intelligenceReadiness,
   onNavigate,
   onOpenMeetingInHistory,
   onRefreshAll,
@@ -35,13 +38,51 @@ export function DashboardPage({
       startupRecovery.corruptedChunks > 0 ||
       startupRecovery.missingChunkFiles > 0);
 
+  const advisories = hardware?.advisories || [];
+  const cudaAvailable = Boolean(
+    transcriptionReadiness?.whisperCudaAvailable || intelligenceReadiness?.cudaServerAvailable
+  );
+
+  let hardwareProfileLabel = "Checking";
+  let hardwareProfileTone = "neutral";
+  if (hardware?.readinessLevel === "constrained") {
+    hardwareProfileLabel = "Constrained RAM";
+    hardwareProfileTone = "warning";
+  } else if (hardware?.readinessLevel === "ready") {
+    hardwareProfileLabel = "Normal";
+    hardwareProfileTone = "success";
+  } else if (hardware?.readinessLevel === "limited") {
+    hardwareProfileLabel = "Limited";
+    hardwareProfileTone = "warning";
+  }
+
+  let inferenceReadinessLabel = "Inspecting...";
+  let inferenceReadinessTone = "neutral";
+  if (transcriptionReadiness && intelligenceReadiness) {
+    if (transcriptionReadiness.liveReady && intelligenceReadiness.ready) {
+      inferenceReadinessLabel = "Live STT & Post-Meeting LLM Ready";
+      inferenceReadinessTone = "success";
+    } else if (transcriptionReadiness.liveReady) {
+      inferenceReadinessLabel = "Live STT Ready · LLM Setup Needed";
+      inferenceReadinessTone = "warning";
+    } else if (intelligenceReadiness.ready) {
+      inferenceReadinessLabel = "LLM Ready · Live STT Setup Needed";
+      inferenceReadinessTone = "warning";
+    } else {
+      inferenceReadinessLabel = "Local Model Setup Needed";
+      inferenceReadinessTone = "warning";
+    }
+  }
+
+  const pendingJobs = overview?.database?.pendingJobCount ?? 0;
+
   return (
     <div className="page">
       <header className="page-header">
         <div>
           <h1 className="page-title">Dashboard</h1>
           <p className="page-subtitle">
-            Local-first dual-stream audio capture, hardware readiness, and SQLite persistence.
+            Local meeting overview, audio profile, and system readiness at a glance.
           </p>
         </div>
         <div className="page-actions">
@@ -78,11 +119,29 @@ export function DashboardPage({
         </div>
       )}
 
+      {advisories.length > 0 && (
+        <div className="notice-box notice-warning compact notice-row-between">
+          <div>
+            <strong>Hardware Notice:</strong>{" "}
+            {advisories.length === 1
+              ? advisories[0]
+              : `${advisories.length} resource constraints active (system RAM / GPU VRAM headroom). Sequential quantized AI execution is active.`}
+          </div>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={() => onNavigate("readiness")}
+          >
+            View Details
+          </button>
+        </div>
+      )}
+
       <section className="kpi-grid" aria-label="System Overview">
         <div className="card kpi-card">
           <div className="kpi-label">Meetings Recorded</div>
           <div className="kpi-value">{overview?.database?.meetingCount ?? 0}</div>
-          <div className="kpi-meta">Stored locally in SQLite</div>
+          <div className="kpi-meta">Stored locally on device</div>
         </div>
 
         <div className="card kpi-card">
@@ -106,13 +165,13 @@ export function DashboardPage({
         </div>
 
         <div className="card kpi-card">
-          <div className="kpi-label">Database & Storage</div>
+          <div className="kpi-label">Database &amp; Storage</div>
           <div className="kpi-value">
             {overview?.storage ? formatBytes(overview.storage.dbSizeBytes) : "—"}
           </div>
           <div className="kpi-meta">
-            {overview?.database
-              ? `Schema v${overview.database.schemaVersion} · ${overview.database.journalMode.toUpperCase()} · ${overview.storage.storageDriveLabel}`
+            {overview?.storage
+              ? `${overview.storage.dbInitialized ? "Local store ready" : "Initializing"} · Drive ${overview.storage.storageDriveLabel}`
               : "Initializing"}
           </div>
         </div>
@@ -121,7 +180,7 @@ export function DashboardPage({
       <section className="two-col-grid">
         <div className="card">
           <div className="card-header">
-            <h2 className="card-title">Audio & Language Profile</h2>
+            <h2 className="card-title">Audio &amp; Language Profile</h2>
             <button
               type="button"
               className="btn btn-ghost btn-sm"
@@ -168,53 +227,68 @@ export function DashboardPage({
 
         <div className="card">
           <div className="card-header">
-            <h2 className="card-title">Hardware & Milestone Status</h2>
+            <h2 className="card-title">System Readiness Summary</h2>
             <button
               type="button"
               className="btn btn-ghost btn-sm"
               onClick={() => onNavigate("readiness")}
             >
-              View Diagnostics
+              Open System Readiness
             </button>
           </div>
           <dl className="detail-list">
             <div className="detail-row">
-              <dt>Current Build Stage</dt>
+              <dt>Hardware Profile</dt>
               <dd>
-                <StatusBadge tone="info">Milestone 2 — Dual Audio Recording</StatusBadge>
+                <StatusBadge tone={hardwareProfileTone}>{hardwareProfileLabel}</StatusBadge>
               </dd>
             </div>
             <div className="detail-row">
-              <dt>Processor</dt>
+              <dt>CPU Readiness</dt>
+              <dd>{hardware ? `Ready (${hardware.logicalCores} threads)` : "Detecting..."}</dd>
+            </div>
+            <div className="detail-row">
+              <dt>GPU Readiness</dt>
+              <dd>
+                {primaryGpu ? (
+                  <StatusBadge tone={cudaAvailable ? "success" : "neutral"}>
+                    {cudaAvailable ? "CUDA Available" : "CPU Fallback"}
+                  </StatusBadge>
+                ) : (
+                  <StatusBadge tone="neutral">CPU Only</StatusBadge>
+                )}
+              </dd>
+            </div>
+            <div className="detail-row">
+              <dt>Available RAM</dt>
               <dd>
                 {hardware
-                  ? `${hardware.cpuName} (${hardware.logicalCores} threads)`
+                  ? `${formatMb(hardware.availableRamMb)} / ${formatMb(hardware.totalRamMb)} (${hardware.memoryLoadPercent}% used)`
                   : "Detecting..."}
               </dd>
             </div>
             <div className="detail-row">
-              <dt>Primary GPU</dt>
+              <dt>AI Inference Readiness</dt>
               <dd>
-                {primaryGpu
-                  ? `${primaryGpu.name} (${formatMb(primaryGpu.dedicatedVramMb)} VRAM)`
-                  : "No hardware GPU detected"}
+                <StatusBadge tone={inferenceReadinessTone}>{inferenceReadinessLabel}</StatusBadge>
+              </dd>
+            </div>
+            <div className="detail-row">
+              <dt>Project Milestone</dt>
+              <dd>
+                <StatusBadge tone="success">{PROJECT_MILESTONE.label}</StatusBadge>
               </dd>
             </div>
             <div className="detail-row">
               <dt>Pending AI Jobs</dt>
-              <dd>{overview?.database?.pendingJobCount ?? 0}</dd>
+              <dd>
+                <span>{pendingJobs}</span>
+                {pendingJobs > 0 && (
+                  <div className="subtext-note">DB queue (pending / processing / retry)</div>
+                )}
+              </dd>
             </div>
           </dl>
-
-          {hardware?.advisories?.length > 0 && (
-            <div className="advisory-stack">
-              {hardware.advisories.map((msg, i) => (
-                <div key={i} className="notice-box notice-warning compact">
-                  {msg}
-                </div>
-              ))}
-            </div>
-          )}
         </div>
       </section>
 

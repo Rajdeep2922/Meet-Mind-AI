@@ -130,12 +130,17 @@ export function SettingsPage({
 
       <form className="card form-stack" onSubmit={handleSave}>
         {tab === "audio" && (
-          <>
-            <h2 className="card-title">Default Audio Capture Endpoints</h2>
+          <section className="form-section" aria-label="Audio Device Defaults">
+            <div className="form-section-header">
+              <h2 className="card-title">Default Audio Capture Endpoints</h2>
+              <span className="form-section-desc">
+                Choose the default Track A loopback output and Track B microphone input.
+              </span>
+            </div>
             <div className="two-col-grid">
               <div className="field-group">
                 <label className="field-label" htmlFor="settings-output">
-                  Preferred Output Device (System Audio Loopback)
+                  Default Output Device (System Audio Loopback)
                 </label>
                 <select
                   id="settings-output"
@@ -156,7 +161,7 @@ export function SettingsPage({
 
               <div className="field-group">
                 <label className="field-label" htmlFor="settings-input">
-                  Preferred Microphone Input
+                  Default Microphone Input
                 </label>
                 <select
                   id="settings-input"
@@ -175,124 +180,70 @@ export function SettingsPage({
                 </select>
               </div>
             </div>
-          </>
+          </section>
         )}
 
         {tab === "language-ai" && (
           <>
-            <div className="card-header">
-              <h2 className="card-title">Multilingual & Local Model Preferences</h2>
-              <StatusBadge tone="info">Model Engines Arrive in M3–M4</StatusBadge>
-            </div>
+            <section className="form-section" aria-label="Language Preferences">
+              <div className="card-header" style={{ marginBottom: 0 }}>
+                <h2 className="card-title">Language &amp; Vocabulary Preferences</h2>
+                <StatusBadge tone="info">Local Inference</StatusBadge>
+              </div>
 
-            <div className="two-col-grid">
-              <div className="field-group">
-                <label className="field-label" htmlFor="settings-lang-mode">
-                  Default Language Detection Mode
-                </label>
-                <select
-                  id="settings-lang-mode"
-                  className="input"
-                  value={draft.languageMode}
-                  onChange={(e) => setDraft({ ...draft, languageMode: e.target.value })}
-                >
-                  <option value="auto">Automatic Language Detection</option>
-                  <option value="manual">Manual Single Language</option>
-                </select>
+              <div className="two-col-grid">
+                <div className="field-group">
+                  <label className="field-label" htmlFor="settings-lang-mode">
+                    Default Language Detection Mode
+                  </label>
+                  <select
+                    id="settings-lang-mode"
+                    className="input"
+                    value={draft.languageMode}
+                    onChange={(e) => setDraft({ ...draft, languageMode: e.target.value })}
+                  >
+                    <option value="auto">Automatic Language Detection</option>
+                    <option value="manual">Manual Single Language</option>
+                  </select>
+                </div>
+
+                <div className="field-group">
+                  <label className="field-label" htmlFor="settings-report-lang">
+                    Default Report Language
+                  </label>
+                  <select
+                    id="settings-report-lang"
+                    className="input"
+                    value={draft.reportLanguage}
+                    onChange={(e) => setDraft({ ...draft, reportLanguage: e.target.value })}
+                  >
+                    {SUPPORTED_LANGUAGES.map((lang) => (
+                      <option key={lang.code} value={lang.code}>
+                        {lang.label} ({lang.nativeName})
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
 
               <div className="field-group">
-                <label className="field-label" htmlFor="settings-report-lang">
-                  Default Report Language
-                </label>
-                <select
-                  id="settings-report-lang"
-                  className="input"
-                  value={draft.reportLanguage}
-                  onChange={(e) => setDraft({ ...draft, reportLanguage: e.target.value })}
-                >
-                  {SUPPORTED_LANGUAGES.map((lang) => (
-                    <option key={lang.code} value={lang.code}>
-                      {lang.label} ({lang.nativeName})
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div className="field-group">
-              <span className="field-label">Preferred Languages (EN / HI / BN & More)</span>
-              <div className="chip-group">
-                {SUPPORTED_LANGUAGES.map((lang) => {
-                  const active = draft.preferredLanguages.includes(lang.code);
-                  return (
-                    <button
-                      key={lang.code}
-                      type="button"
-                      className={`chip-toggle ${active ? "is-selected" : ""}`}
-                      onClick={() => togglePreferredLanguage(lang.code)}
-                      aria-pressed={active}
-                    >
-                      {lang.label} ({lang.nativeName})
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="two-col-grid">
-              <div className="field-group">
-                <label className="field-label" htmlFor="settings-live-stt">
-                  Live Transcription Candidate (Milestone 3)
-                </label>
-                <select
-                  id="settings-live-stt"
-                  className="input"
-                  value={draft.liveWhisperModel}
-                  onChange={(e) => setDraft({ ...draft, liveWhisperModel: e.target.value })}
-                >
-                  {LIVE_WHISPER_CANDIDATES.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="field-group">
-                <label className="field-label" htmlFor="settings-final-stt">
-                  Post-Meeting Transcription Candidate (Milestone 4)
-                </label>
-                <select
-                  id="settings-final-stt"
-                  className="input"
-                  value={draft.finalWhisperModel}
-                  onChange={(e) => setDraft({ ...draft, finalWhisperModel: e.target.value })}
-                >
-                  {FINAL_WHISPER_CANDIDATES.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div className="two-col-grid">
-              <div className="field-group">
-                <label className="field-label" htmlFor="settings-whisper-backend">
-                  Whisper Execution Backend (STT)
-                </label>
-                <select
-                  id="settings-whisper-backend"
-                  className="input"
-                  value={draft.whisperBackend || "auto"}
-                  onChange={(e) => setDraft({ ...draft, whisperBackend: e.target.value })}
-                >
-                  <option value="auto">Auto (Prefer NVIDIA CUDA GPU, fallback CPU)</option>
-                  <option value="cuda">NVIDIA CUDA GPU (GTX 1650 · Flash-Attn Disabled)</option>
-                  <option value="cpu">CPU Only (Whisper Release)</option>
-                </select>
+                <span className="field-label">Preferred Languages (EN / HI / BN &amp; More)</span>
+                <div className="chip-group">
+                  {SUPPORTED_LANGUAGES.map((lang) => {
+                    const active = draft.preferredLanguages.includes(lang.code);
+                    return (
+                      <button
+                        key={lang.code}
+                        type="button"
+                        className={`chip-toggle ${active ? "is-selected" : ""}`}
+                        onClick={() => togglePreferredLanguage(lang.code)}
+                        aria-pressed={active}
+                      >
+                        {lang.label} ({lang.nativeName})
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               <div className="field-group">
@@ -308,26 +259,90 @@ export function SettingsPage({
                   onChange={(e) => setDraft({ ...draft, customVocabulary: e.target.value })}
                 />
               </div>
-            </div>
+            </section>
 
-            <div className="two-col-grid">
-              <div className="field-group">
-                <label className="field-label" htmlFor="settings-llm">
-                  Post-Meeting Local LLM (Milestone 4)
-                </label>
-                <select
-                  id="settings-llm"
-                  className="input"
-                  value={draft.llmModel}
-                  onChange={(e) => setDraft({ ...draft, llmModel: e.target.value })}
-                >
-                  {LLM_CANDIDATES.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.label}
-                    </option>
-                  ))}
-                </select>
+            <section className="form-section" aria-label="AI Model and Execution Backends">
+              <div className="form-section-header">
+                <h2 className="form-section-title">Model &amp; Backend Candidates</h2>
+                <span className="form-section-desc">
+                  Live Whisper unloads cleanly before post-meeting LLM extraction runs.
+                </span>
               </div>
+
+              <div className="two-col-grid">
+                <div className="field-group">
+                  <label className="field-label" htmlFor="settings-live-stt">
+                    Live Transcription Candidate
+                  </label>
+                  <select
+                    id="settings-live-stt"
+                    className="input"
+                    value={draft.liveWhisperModel}
+                    onChange={(e) => setDraft({ ...draft, liveWhisperModel: e.target.value })}
+                  >
+                    {LIVE_WHISPER_CANDIDATES.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="field-group">
+                  <label className="field-label" htmlFor="settings-final-stt">
+                    Post-Meeting Transcription Candidate
+                  </label>
+                  <select
+                    id="settings-final-stt"
+                    className="input"
+                    value={draft.finalWhisperModel}
+                    onChange={(e) => setDraft({ ...draft, finalWhisperModel: e.target.value })}
+                  >
+                    {FINAL_WHISPER_CANDIDATES.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="two-col-grid">
+                <div className="field-group">
+                  <label className="field-label" htmlFor="settings-whisper-backend">
+                    Whisper Execution Backend (STT)
+                  </label>
+                  <select
+                    id="settings-whisper-backend"
+                    className="input"
+                    value={draft.whisperBackend || "auto"}
+                    onChange={(e) => setDraft({ ...draft, whisperBackend: e.target.value })}
+                  >
+                    <option value="auto">Auto (Prefer NVIDIA CUDA GPU, fallback CPU)</option>
+                    <option value="cuda">NVIDIA CUDA GPU (GTX 1650 · Flash-Attn Disabled)</option>
+                    <option value="cpu">CPU Only (Whisper Release)</option>
+                  </select>
+                </div>
+
+                <div className="field-group">
+                  <label className="field-label" htmlFor="settings-llm">
+                    Post-Meeting Local LLM
+                  </label>
+                  <select
+                    id="settings-llm"
+                    className="input"
+                    value={draft.llmModel}
+                    onChange={(e) => setDraft({ ...draft, llmModel: e.target.value })}
+                  >
+                    {LLM_CANDIDATES.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
               <div className="field-group">
                 <label className="field-label" htmlFor="settings-llm-backend">
                   llama.cpp Execution Backend
@@ -343,80 +358,81 @@ export function SettingsPage({
                   <option value="vulkan">Vulkan GPU (Experimental · Disabled by Default)</option>
                 </select>
               </div>
-            </div>
-            <p className="field-hint">
-              Live Whisper (`tiny-q5_1` default) is unloaded cleanly before launching the local{" "}
-              <code>llama-server.exe</code> sidecar so 8 GB RAM headroom remains safe.
-            </p>
+            </section>
 
-            <div className="card-subtle form-stack" style={{ padding: "12px", border: "1px solid var(--border-subtle)", borderRadius: "var(--radius-sm)" }}>
-              <label className="checkbox-row">
-                <input
-                  type="checkbox"
-                  checked={Boolean(draft.liveTranscriptionEnabled)}
-                  onChange={(e) => setDraft({ ...draft, liveTranscriptionEnabled: e.target.checked })}
-                />
-                <span>Enable live Silero VAD + Whisper transcription during recording</span>
-              </label>
-
-              <label className="checkbox-row">
-                <input
-                  type="checkbox"
-                  checked={draft.speakerDiarizationEnabled !== false}
-                  onChange={(e) => setDraft({ ...draft, speakerDiarizationEnabled: e.target.checked })}
-                />
-                <span>Enable local 3D-Speaker CAM++ ONNX diarization + Meet participant voice matching</span>
-              </label>
-
-              <label className="checkbox-row">
-                <input
-                  type="checkbox"
-                  checked={draft.translateToEnglish !== false}
-                  onChange={(e) => setDraft({ ...draft, translateToEnglish: e.target.checked })}
-                />
-                <span>Translate all Hindi, Bengali, and mixed-language speech into unified English transcripts</span>
-              </label>
-
-              <div className="two-col-grid">
-                <div className="field-group">
-                  <label className="field-label" htmlFor="vad-threshold">
-                    Silero VAD Speech Threshold ({(draft.vadThreshold ?? 0.5).toFixed(2)})
-                  </label>
+            <section className="form-section" aria-label="Pipeline Options and Thresholds">
+              <div className="form-section-header">
+                <h2 className="form-section-title">Pipeline Behavior &amp; Thresholds</h2>
+              </div>
+              <div className="card-subtle form-stack" style={{ padding: "12px", border: "1px solid var(--border-subtle)", borderRadius: "var(--radius-sm)" }}>
+                <label className="checkbox-row">
                   <input
-                    id="vad-threshold"
-                    className="input"
-                    type="number"
-                    step="0.05"
-                    min="0.10"
-                    max="0.95"
-                    value={draft.vadThreshold ?? 0.5}
-                    onChange={(e) =>
-                      setDraft({ ...draft, vadThreshold: parseFloat(e.target.value) || 0.5 })
-                    }
+                    type="checkbox"
+                    checked={Boolean(draft.liveTranscriptionEnabled)}
+                    onChange={(e) => setDraft({ ...draft, liveTranscriptionEnabled: e.target.checked })}
                   />
-                </div>
-                <div className="field-group">
-                  <label className="field-label" htmlFor="lang-conf-threshold">
-                    Language Certainty Floor ({(draft.languageConfidenceThreshold ?? 0.5).toFixed(2)})
-                  </label>
+                  <span>Enable live Silero VAD + Whisper transcription during recording</span>
+                </label>
+
+                <label className="checkbox-row">
                   <input
-                    id="lang-conf-threshold"
-                    className="input"
-                    type="number"
-                    step="0.05"
-                    min="0.10"
-                    max="0.95"
-                    value={draft.languageConfidenceThreshold ?? 0.5}
-                    onChange={(e) =>
-                      setDraft({
-                        ...draft,
-                        languageConfidenceThreshold: parseFloat(e.target.value) || 0.5,
-                      })
-                    }
+                    type="checkbox"
+                    checked={draft.speakerDiarizationEnabled !== false}
+                    onChange={(e) => setDraft({ ...draft, speakerDiarizationEnabled: e.target.checked })}
                   />
+                  <span>Enable local 3D-Speaker CAM++ ONNX diarization + Meet participant voice matching</span>
+                </label>
+
+                <label className="checkbox-row">
+                  <input
+                    type="checkbox"
+                    checked={draft.translateToEnglish !== false}
+                    onChange={(e) => setDraft({ ...draft, translateToEnglish: e.target.checked })}
+                  />
+                  <span>Translate all Hindi, Bengali, and mixed-language speech into unified English transcripts</span>
+                </label>
+
+                <div className="two-col-grid">
+                  <div className="field-group">
+                    <label className="field-label" htmlFor="vad-threshold">
+                      Silero VAD Speech Threshold ({(draft.vadThreshold ?? 0.5).toFixed(2)})
+                    </label>
+                    <input
+                      id="vad-threshold"
+                      className="input"
+                      type="number"
+                      step="0.05"
+                      min="0.10"
+                      max="0.95"
+                      value={draft.vadThreshold ?? 0.5}
+                      onChange={(e) =>
+                        setDraft({ ...draft, vadThreshold: parseFloat(e.target.value) || 0.5 })
+                      }
+                    />
+                  </div>
+                  <div className="field-group">
+                    <label className="field-label" htmlFor="lang-conf-threshold">
+                      Language Certainty Floor ({(draft.languageConfidenceThreshold ?? 0.5).toFixed(2)})
+                    </label>
+                    <input
+                      id="lang-conf-threshold"
+                      className="input"
+                      type="number"
+                      step="0.05"
+                      min="0.10"
+                      max="0.95"
+                      value={draft.languageConfidenceThreshold ?? 0.5}
+                      onChange={(e) =>
+                        setDraft({
+                          ...draft,
+                          languageConfidenceThreshold: parseFloat(e.target.value) || 0.5,
+                        })
+                      }
+                    />
+                  </div>
                 </div>
               </div>
-            </div>
+            </section>
 
             {transcriptionReadiness && (
               <div className="form-stack">
@@ -674,8 +690,13 @@ export function SettingsPage({
         )}
 
         {tab === "privacy" && (
-          <>
-            <h2 className="card-title">Privacy & Local Data</h2>
+          <section className="form-section" aria-label="Privacy and Storage">
+            <div className="form-section-header">
+              <h2 className="card-title">Privacy &amp; Local Data</h2>
+              <span className="form-section-desc">
+                100% offline SQLite &amp; local disk storage — zero cloud uploads
+              </span>
+            </div>
             <ConsentBanner
               acknowledged={draft.requireConsentAck}
               onToggle={(checked) => setDraft({ ...draft, requireConsentAck: checked })}
@@ -698,7 +719,7 @@ export function SettingsPage({
                 <dd>{overview?.storage?.modelsCount ?? 0}</dd>
               </div>
             </dl>
-          </>
+          </section>
         )}
 
         {feedback.text && (

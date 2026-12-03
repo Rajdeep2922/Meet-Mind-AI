@@ -410,6 +410,8 @@ export function App() {
                 meetings={meetings}
                 recording={recording}
                 startupRecovery={startupRecovery}
+                transcriptionReadiness={transcriptionReadiness}
+                intelligenceReadiness={intelligenceReadiness}
                 onNavigate={setActivePage}
                 onOpenMeetingInHistory={handleOpenMeetingInHistory}
                 onRefreshAll={() => loadAll(false)}

@@ -13,13 +13,36 @@ export function ReadinessPage({
   onRefreshAll,
   refreshing,
 }) {
+  const uniqueWarnings = Array.from(new Set(hardware?.advisories || []));
+  const ramPct = hardware ? Math.min(100, Math.max(0, hardware.memoryLoadPercent || 0)) : 0;
+  const lowRam =
+    hardware?.readinessLevel === "constrained" ||
+    (typeof hardware?.availableRamMb === "number" && hardware.availableRamMb < 1500);
+
+  const primaryGpu = (hardware?.gpus || []).reduce(
+    (best, g) => (!best || g.dedicatedVramMb > best.dedicatedVramMb ? g : best),
+    null
+  );
+
+  const whisperActiveState = transcriptionStatus?.state || "idle";
+  const whisperBackendRuntime =
+    whisperActiveState === "active" || whisperActiveState === "starting" || whisperActiveState === "draining"
+      ? `${(transcriptionStatus?.executionBackend || "idle").toUpperCase()} (${whisperActiveState})`
+      : `Idle (configured: ${(transcriptionReadiness?.activeWhisperBackend || "cpu").toUpperCase()})`;
+
+  const llmActiveState = intelligenceStatus?.state || "idle";
+  const llmBackendRuntime =
+    llmActiveState !== "idle"
+      ? `${(intelligenceStatus?.executionBackend || "idle").toUpperCase()} (${llmActiveState})`
+      : `Idle · Sequential (configured: ${(intelligenceReadiness?.selectedBackend || "cpu").toUpperCase()})`;
+
   return (
     <div className="page">
       <header className="page-header">
         <div>
-          <h1 className="page-title">System Readiness & Hardware</h1>
+          <h1 className="page-title">System Readiness &amp; Diagnostics</h1>
           <p className="page-subtitle">
-            Live Windows hardware profiling and read-only WASAPI endpoint enumeration.
+            Centralized Windows compute, WASAPI audio endpoints, SQLite diagnostics, and local AI runtimes.
           </p>
         </div>
         <div className="page-actions">
@@ -38,10 +61,8 @@ export function ReadinessPage({
       <section className="two-col-grid">
         <div className="card">
           <div className="card-header">
-            <h2 className="card-title">Compute & Memory Profile</h2>
-            <StatusBadge
-              tone={hardware?.readinessLevel === "ready" ? "success" : "warning"}
-            >
+            <h2 className="card-title">Compute &amp; Memory Profile</h2>
+            <StatusBadge tone={hardware?.readinessLevel === "ready" ? "success" : "warning"}>
               {hardware?.readinessLevel === "ready" ? "Ready" : "Constrained RAM"}
             </StatusBadge>
           </div>
@@ -62,13 +83,26 @@ export function ReadinessPage({
               </div>
               <div className="detail-row">
                 <dt>Physical RAM</dt>
-                <dd>
-                  {formatMb(hardware.availableRamMb)} free / {formatMb(hardware.totalRamMb)} total (
-                  {hardware.memoryLoadPercent}% load)
+                <dd style={{ minWidth: "220px" }}>
+                  <div>
+                    <strong>{formatMb(hardware.availableRamMb)}</strong> available ·{" "}
+                    {formatMb(hardware.totalRamMb)} total ({ramPct}% used)
+                  </div>
+                  <div className="meter-track" style={{ marginTop: "6px" }} aria-label="Physical RAM utilization">
+                    <div
+                      className={`meter-fill ${lowRam ? "is-warning" : ""}`}
+                      style={{ width: `${ramPct}%` }}
+                    />
+                  </div>
+                  {lowRam && (
+                    <div className="subtext-note warning-text" style={{ marginTop: "4px" }}>
+                      Low free RAM — close heavy background apps before local AI runs.
+                    </div>
+                  )}
                 </dd>
               </div>
               <div className="detail-row">
-                <dt>GPU Adapters (DXGI)</dt>
+                <dt>GPU Adapters</dt>
                 <dd>
                   <div className="stack-xs">
                     {hardware.gpus.length === 0 ? (
@@ -81,12 +115,41 @@ export function ReadinessPage({
                         </div>
                       ))
                     )}
-                    {hardware.liveGpuUsage && (
-                      <div className="muted-text" style={{ fontSize: "12.5px" }}>
-                        Live NVIDIA VRAM: <strong>{hardware.liveGpuUsage.vramUsedMb} MB</strong> /{" "}
-                        {hardware.liveGpuUsage.vramTotalMb} MB ({hardware.liveGpuUsage.gpuUtilPercent}% GPU util)
-                      </div>
-                    )}
+                  </div>
+                </dd>
+              </div>
+              <div className="detail-row">
+                <dt>Live NVIDIA VRAM Usage</dt>
+                <dd>
+                  {hardware.liveGpuUsage ? (
+                    <span>
+                      <strong>{hardware.liveGpuUsage.vramUsedMb} MB</strong> /{" "}
+                      {hardware.liveGpuUsage.vramTotalMb} MB ({hardware.liveGpuUsage.gpuUtilPercent}% GPU util)
+                    </span>
+                  ) : (
+                    <span className="muted-text">
+                      {primaryGpu ? "No active NVIDIA telemetry" : "No dedicated GPU"}
+                    </span>
+                  )}
+                </dd>
+              </div>
+              <div className="detail-row">
+                <dt>CUDA Availability vs. Active Backend</dt>
+                <dd>
+                  <div className="stack-xs">
+                    <span>
+                      Whisper CUDA:{" "}
+                      <strong>
+                        {transcriptionReadiness?.whisperCudaAvailable ? "Available" : "Unavailable"}
+                      </strong>{" "}
+                      · LLM CUDA:{" "}
+                      <strong>
+                        {intelligenceReadiness?.cudaServerAvailable ? "Available" : "Unavailable"}
+                      </strong>
+                    </span>
+                    <span className="subtext-note">
+                      Live Whisper: {whisperBackendRuntime} · Post-Meeting LLM: {llmBackendRuntime}
+                    </span>
                   </div>
                 </dd>
               </div>
@@ -110,12 +173,18 @@ export function ReadinessPage({
 
         <div className="card">
           <div className="card-header">
-            <h2 className="card-title">SQLite & Storage Diagnostics</h2>
-            <StatusBadge tone="success">Active</StatusBadge>
+            <h2 className="card-title">Database &amp; Storage Diagnostics</h2>
+            <StatusBadge tone={overview?.storage?.dbInitialized ? "success" : "warning"}>
+              {overview?.storage?.dbInitialized ? "Active" : "Initializing"}
+            </StatusBadge>
           </div>
 
           {overview ? (
             <dl className="detail-list">
+              <div className="detail-row">
+                <dt>Database Status</dt>
+                <dd>{overview.storage.dbInitialized ? "Connected (Initialized)" : "Not Initialized"}</dd>
+              </div>
               <div className="detail-row">
                 <dt>Schema Version</dt>
                 <dd>v{overview.database.schemaVersion}</dd>
@@ -133,33 +202,35 @@ export function ReadinessPage({
                 <dd>{overview.database.busyTimeoutMs} ms</dd>
               </div>
               <div className="detail-row">
+                <dt>Pending AI Jobs</dt>
+                <dd>
+                  {overview.database.pendingJobCount ?? 0}
+                  <div className="subtext-note">SQLite status IN (pending, processing, retry)</div>
+                </dd>
+              </div>
+              <div className="detail-row">
                 <dt>Database Size</dt>
                 <dd>{formatBytes(overview.storage.dbSizeBytes)}</dd>
               </div>
               <div className="detail-row">
-                <dt>Data Volume</dt>
-                <dd>{overview.storage.storageDriveLabel}</dd>
+                <dt>Actual Database Location</dt>
+                <dd>
+                  <div>Volume {overview.storage.storageDriveLabel}</div>
+                  <div className="subtext-note">
+                    Stored as <code>meetmind.db</code> under app data root (full path field not exposed by backend overview)
+                  </div>
+                </dd>
               </div>
             </dl>
           ) : (
             <p className="muted-text">Inspecting database...</p>
-          )}
-
-          {hardware?.advisories?.length > 0 && (
-            <div className="advisory-stack">
-              {hardware.advisories.map((msg, i) => (
-                <div key={i} className="notice-box notice-warning compact">
-                  {msg}
-                </div>
-              ))}
-            </div>
           )}
         </div>
       </section>
 
       <section className="card">
         <div className="card-header">
-          <h2 className="card-title">Live Transcription Engine & Local Models</h2>
+          <h2 className="card-title">Live Transcription Engine &amp; Models</h2>
           <StatusBadge tone={transcriptionReadiness?.liveReady ? "success" : "warning"}>
             {transcriptionReadiness?.liveReady ? "Ready Locally" : "Setup Needed"}
           </StatusBadge>
@@ -167,45 +238,74 @@ export function ReadinessPage({
         {transcriptionReadiness ? (
           <dl className="detail-list">
             <div className="detail-row">
-              <dt>Whisper Sidecar (whisper-server.exe)</dt>
-              <dd>{transcriptionReadiness.whisperServerAvailable ? transcriptionReadiness.whisperServerPath : "Not Found"}</dd>
+              <dt>Whisper Executable</dt>
+              <dd className="mono-path">
+                {transcriptionReadiness.whisperServerAvailable
+                  ? transcriptionReadiness.whisperServerPath
+                  : "Not Found"}
+              </dd>
             </div>
             <div className="detail-row">
               <dt>Whisper Backend Routing</dt>
               <dd>
-                <strong>{(transcriptionReadiness.activeWhisperBackend || "cpu").toUpperCase()}</strong> · CUDA:{" "}
-                {transcriptionReadiness.whisperCudaAvailable ? "Available" : "Missing"} · CPU Fallback:{" "}
-                {transcriptionReadiness.whisperCpuAvailable ? "Available" : "Missing"}
+                <strong>{(transcriptionReadiness.activeWhisperBackend || "cpu").toUpperCase()}</strong>
               </dd>
             </div>
             <div className="detail-row">
-              <dt>ONNX Runtime (onnxruntime.dll)</dt>
-              <dd>{transcriptionReadiness.onnxruntimeAvailable ? transcriptionReadiness.onnxruntimePath : "Not Found"}</dd>
+              <dt>CUDA Availability</dt>
+              <dd>{transcriptionReadiness.whisperCudaAvailable ? "Available" : "Missing"}</dd>
             </div>
             <div className="detail-row">
-              <dt>Silero VAD (silero_vad.onnx)</dt>
-              <dd>{transcriptionReadiness.sileroVadAvailable ? transcriptionReadiness.sileroVadPath : "Not Found"}</dd>
+              <dt>CPU Fallback Availability</dt>
+              <dd>{transcriptionReadiness.whisperCpuAvailable ? "Available" : "Missing"}</dd>
             </div>
             <div className="detail-row">
-              <dt>Speaker Diarizer (3D-Speaker CAM++ ONNX)</dt>
-              <dd>{transcriptionReadiness.speakerEmbeddingAvailable ? transcriptionReadiness.speakerEmbeddingPath : "Not Found"}</dd>
+              <dt>ONNX Runtime</dt>
+              <dd className="mono-path">
+                {transcriptionReadiness.onnxruntimeAvailable
+                  ? transcriptionReadiness.onnxruntimePath
+                  : "Not Found"}
+              </dd>
             </div>
             <div className="detail-row">
-              <dt>Active Live Whisper Model</dt>
+              <dt>Silero VAD</dt>
+              <dd className="mono-path">
+                {transcriptionReadiness.sileroVadAvailable
+                  ? transcriptionReadiness.sileroVadPath
+                  : "Not Found"}
+              </dd>
+            </div>
+            <div className="detail-row">
+              <dt>Speaker Diarizer</dt>
+              <dd className="mono-path">
+                {transcriptionReadiness.speakerEmbeddingAvailable
+                  ? transcriptionReadiness.speakerEmbeddingPath
+                  : "Not Found"}
+              </dd>
+            </div>
+            <div className="detail-row">
+              <dt>Active Whisper Model</dt>
               <dd>
                 {transcriptionReadiness.selectedLiveModel}{" "}
-                <StatusBadge tone={transcriptionReadiness.selectedLiveModelInstalled ? "success" : "warning"}>
+                <StatusBadge
+                  tone={transcriptionReadiness.selectedLiveModelInstalled ? "success" : "warning"}
+                >
                   {transcriptionReadiness.selectedLiveModelInstalled ? "Installed" : "Missing"}
                 </StatusBadge>
               </dd>
             </div>
             {(transcriptionStatus?.activeVramMb != null || transcriptionStatus?.processRamMb != null) && (
               <div className="detail-row">
-                <dt>Live Transcription Resource Footprint</dt>
+                <dt>Live Transcription Footprint</dt>
                 <dd>
-                  Backend: <strong>{(transcriptionStatus.executionBackend || "idle").toUpperCase()}</strong>
-                  {transcriptionStatus.activeVramMb != null ? ` · VRAM: ${transcriptionStatus.activeVramMb} MB` : ""}
-                  {transcriptionStatus.processRamMb != null ? ` · RAM: ${transcriptionStatus.processRamMb} MB` : ""}
+                  Active Backend:{" "}
+                  <strong>{(transcriptionStatus.executionBackend || "idle").toUpperCase()}</strong>
+                  {transcriptionStatus.activeVramMb != null
+                    ? ` · VRAM: ${transcriptionStatus.activeVramMb} MB`
+                    : ""}
+                  {transcriptionStatus.processRamMb != null
+                    ? ` · RAM: ${transcriptionStatus.processRamMb} MB`
+                    : ""}
                 </dd>
               </div>
             )}
@@ -217,7 +317,7 @@ export function ReadinessPage({
 
       <section className="card">
         <div className="card-header">
-          <h2 className="card-title">Post-Meeting Local LLM Runtime (llama.cpp)</h2>
+          <h2 className="card-title">Post-Meeting Local LLM Runtime</h2>
           <StatusBadge tone={intelligenceReadiness?.ready ? "success" : "warning"}>
             {intelligenceReadiness?.ready ? "Ready Locally" : "Setup Needed"}
           </StatusBadge>
@@ -225,33 +325,56 @@ export function ReadinessPage({
         {intelligenceReadiness ? (
           <dl className="detail-list">
             <div className="detail-row">
-              <dt>CPU Server (llama-server.exe)</dt>
-              <dd>{intelligenceReadiness.cpuServerAvailable ? intelligenceReadiness.cpuServerPath : "Not Found"}</dd>
+              <dt>CPU Server</dt>
+              <dd className="mono-path">
+                {intelligenceReadiness.cpuServerAvailable
+                  ? intelligenceReadiness.cpuServerPath
+                  : "Not Found"}
+              </dd>
             </div>
             <div className="detail-row">
-              <dt>CUDA GPU Server (Optional GTX 1650)</dt>
-              <dd>{intelligenceReadiness.cudaServerAvailable ? intelligenceReadiness.cudaServerPath : "Not Found"}</dd>
+              <dt>CUDA GPU Server</dt>
+              <dd className="mono-path">
+                {intelligenceReadiness.cudaServerAvailable
+                  ? intelligenceReadiness.cudaServerPath
+                  : "Not Found"}
+              </dd>
             </div>
             <div className="detail-row">
-              <dt>Vulkan GPU Server (Disabled by Default)</dt>
-              <dd>{intelligenceReadiness.vulkanServerAvailable ? intelligenceReadiness.vulkanServerPath : "Not Found"}</dd>
+              <dt>Vulkan Server</dt>
+              <dd className="mono-path">
+                {intelligenceReadiness.vulkanServerAvailable
+                  ? `${intelligenceReadiness.vulkanServerPath} (disabled by default)`
+                  : "Not Found"}
+              </dd>
             </div>
             <div className="detail-row">
-              <dt>Active LLM / Backend</dt>
+              <dt>Active LLM</dt>
               <dd>
-                {intelligenceReadiness.selectedModel} ({intelligenceReadiness.selectedBackend}){" "}
-                <StatusBadge tone={intelligenceReadiness.selectedModelInstalled ? "success" : "warning"}>
+                {intelligenceReadiness.selectedModel}{" "}
+                <StatusBadge
+                  tone={intelligenceReadiness.selectedModelInstalled ? "success" : "warning"}
+                >
                   {intelligenceReadiness.selectedModelInstalled ? "Installed" : "Missing"}
                 </StatusBadge>
               </dd>
             </div>
+            <div className="detail-row">
+              <dt>Active Backend</dt>
+              <dd>{llmBackendRuntime}</dd>
+            </div>
             {(intelligenceStatus?.activeVramMb != null || intelligenceStatus?.processRamMb != null) && (
               <div className="detail-row">
-                <dt>Live LLM Resource Footprint</dt>
+                <dt>Live LLM Footprint</dt>
                 <dd>
-                  Backend: <strong>{(intelligenceStatus.executionBackend || "idle").toUpperCase()}</strong>
-                  {intelligenceStatus.activeVramMb != null ? ` · VRAM: ${intelligenceStatus.activeVramMb} MB` : ""}
-                  {intelligenceStatus.processRamMb != null ? ` · RAM: ${intelligenceStatus.processRamMb} MB` : ""}
+                  Active Backend:{" "}
+                  <strong>{(intelligenceStatus.executionBackend || "idle").toUpperCase()}</strong>
+                  {intelligenceStatus.activeVramMb != null
+                    ? ` · VRAM: ${intelligenceStatus.activeVramMb} MB`
+                    : ""}
+                  {intelligenceStatus.processRamMb != null
+                    ? ` · RAM: ${intelligenceStatus.processRamMb} MB`
+                    : ""}
                 </dd>
               </div>
             )}
@@ -263,22 +386,59 @@ export function ReadinessPage({
 
       <section className="card">
         <div className="card-header">
-          <h2 className="card-title">Audio Output Devices (Loopback Candidates)</h2>
+          <h2 className="card-title">Audio Device Diagnostics</h2>
           <StatusBadge tone="neutral">
-            {devices?.outputDevices?.length ?? 0} detected
+            {(devices?.outputDevices?.length ?? 0) + (devices?.inputDevices?.length ?? 0)} total
           </StatusBadge>
         </div>
-        <DeviceTable devices={devices?.outputDevices || []} emptyLabel="No active audio outputs found." />
+
+        <div className="form-stack">
+          <div className="form-section">
+            <div className="form-section-header">
+              <h3 className="form-section-title">Audio Output Devices (WASAPI Loopback)</h3>
+              <StatusBadge tone="neutral">
+                {devices?.outputDevices?.length ?? 0} detected
+              </StatusBadge>
+            </div>
+            <DeviceTable
+              devices={devices?.outputDevices || []}
+              emptyLabel="No active audio outputs found."
+            />
+          </div>
+
+          <div className="form-section">
+            <div className="form-section-header">
+              <h3 className="form-section-title">Microphone Input Devices (WASAPI Capture)</h3>
+              <StatusBadge tone="neutral">
+                {devices?.inputDevices?.length ?? 0} detected
+              </StatusBadge>
+            </div>
+            <DeviceTable
+              devices={devices?.inputDevices || []}
+              emptyLabel="No active microphones found."
+            />
+          </div>
+        </div>
       </section>
 
       <section className="card">
         <div className="card-header">
-          <h2 className="card-title">Audio Input Devices (Microphones)</h2>
-          <StatusBadge tone="neutral">
-            {devices?.inputDevices?.length ?? 0} detected
+          <h2 className="card-title">Hardware Warnings</h2>
+          <StatusBadge tone={uniqueWarnings.length > 0 ? "warning" : "success"}>
+            {uniqueWarnings.length > 0 ? `${uniqueWarnings.length} active` : "Clear"}
           </StatusBadge>
         </div>
-        <DeviceTable devices={devices?.inputDevices || []} emptyLabel="No active microphones found." />
+        {uniqueWarnings.length === 0 ? (
+          <p className="muted-text">No hardware resource warnings reported for this system.</p>
+        ) : (
+          <div className="advisory-stack" style={{ marginTop: 0 }}>
+            {uniqueWarnings.map((msg, i) => (
+              <div key={i} className="notice-box notice-warning compact">
+                {msg}
+              </div>
+            ))}
+          </div>
+        )}
       </section>
     </div>
   );
