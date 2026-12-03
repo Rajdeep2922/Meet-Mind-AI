@@ -2,9 +2,9 @@
 
 Local-first, offline-capable AI meeting attendee and intelligence companion for Windows (`Tauri 2` + `Rust` + `React/Vite JSX`).
 
-**Last Updated**: 2026-12-03
+**Current Version**: `0.1.0` *(Untagged `0.x.x` development series — `Local Desktop v0.1.0`; no Git tags or GitHub Releases published yet)* · **Last Updated**: `2026-12-03`
 
-> **Current Status**: **Milestone 5 — Google Meet AI Attendee & Participant Intelligence** *(In Progress — Core Attendee, ONNX Speaker Diarization, Two-Stage English Translation, and Component GPU Acceleration Implemented in Code & Unit-Tested; Multi-Participant Google Meet Validation & Ground-Truth Live Hindi/Bengali-to-English Evaluation Active)*.
+> **Release & Development Status**: **Milestone 5 — Google Meet AI Attendee & Participant Intelligence** *(In Progress — Core Attendee, ONNX Speaker Diarization, Two-Stage English Translation, and Component GPU Acceleration Implemented in Code & Unit-Tested; Multi-Participant Google Meet Validation & Ground-Truth Live Hindi/Bengali-to-English Evaluation Active)*. See [`CHANGELOG.md`](CHANGELOG.md) and the [Release & Versioning Guide](docs/releasing.md).
 >
 > **Completed**: Milestones `0`–`4.1` (Dual-stream WASAPI capture, hardened buffering & crash recovery, live STT, grounded Map-Reduce post-meeting reports, deterministic review flagging).
 
@@ -57,6 +57,8 @@ Local-first, offline-capable AI meeting attendee and intelligence companion for 
 - [Privacy, Security & Data Governance](docs/privacy.md)
 - [Development Roadmap](docs/development-roadmap.md)
 - [Development Status & Benchmarks](DEVELOPMENT_STATUS.md)
+- [Changelog](CHANGELOG.md)
+- [Release & Versioning Guide](docs/releasing.md)
 
 ---
 
@@ -80,7 +82,8 @@ cd apps/desktop
 # 1. Install frontend dependencies
 npm install
 
-# 2. Run frontend production build (Vite)
+# 2. Validate SemVer consistency and run frontend production build (Vite)
+npm run version:check
 npm run build
 
 # 3. Run Rust unit & integration tests

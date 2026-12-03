@@ -1,8 +1,9 @@
 # MeetMind AI — Development Status
 
 - **Project Name**: MeetMind AI *(Local-First AI Meeting Attendee & Intelligence Companion for Windows)*
+- **Current Application Version**: `0.1.0` *(canonical source [`VERSION`](VERSION); displayed in-app as `Local Desktop v0.1.0`; untagged `0.x.x` development baseline with no GitHub Releases published yet — see [`CHANGELOG.md`](CHANGELOG.md) and [`docs/releasing.md`](docs/releasing.md))*
 - **Last Updated**: 2026-12-03
-- **Current Milestone**: **Milestone 5 — Google Meet AI Attendee & Participant Intelligence**
+- **Current Milestone**: **Milestone 5 — Google Meet AI Attendee & Participant Intelligence** *(milestone numbers are separate from SemVer software versions)*
 - **Current Phase**: Implemented in Code (Chrome Extension + Rust/SQLite + React JSX + CUDA Pipeline) · **Real Multi-Participant Google Meet Validation & Ground-Truth Translation Verification In Progress**
 - **Overall Development Status**: Core desktop capture, live transcription, post-meeting intelligence (Milestones 0–4.1), Chrome Meet Attendee join/bridge, local ONNX diarization, and two-stage English translation are built and pass automated unit/integration checks; reliable live multi-participant (`2`/`3`/`5`-person) speaker name attribution and live Hindi/Bengali-to-English accuracy require controlled real-world Google Meet validation before Milestone 5 can be marked complete.
 

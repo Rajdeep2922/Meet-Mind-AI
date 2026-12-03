@@ -1,8 +1,8 @@
 # MeetMind AI — Development Roadmap
 
-**Last Updated**: 2026-12-03
+**Current Application Version**: `0.1.0` *(Untagged `0.x.x` development series — see [`VERSION`](../VERSION), [`CHANGELOG.md`](../CHANGELOG.md), and [`releasing.md`](releasing.md))* · **Last Updated**: `2026-12-03`
 
-This roadmap enforces strict milestone gating: no milestone or phase is marked verified complete simply because UI elements exist. Code implementation, automated tests, controlled hardware benchmarks, and real multi-participant Google Meet validation are tracked separately, and milestone details live here while detailed benchmark logs live in [`DEVELOPMENT_STATUS.md`](../DEVELOPMENT_STATUS.md).
+This roadmap enforces strict milestone gating and keeps **engineering milestones completely separate from software release version numbers (`MAJOR.MINOR.PATCH`)**: entering or completing a milestone does not automatically bump [`VERSION`](../VERSION). No milestone or phase is marked verified complete simply because UI elements exist; code implementation, automated tests, controlled hardware benchmarks, and real multi-participant Google Meet validation are tracked separately, while detailed benchmark logs live in [`DEVELOPMENT_STATUS.md`](../DEVELOPMENT_STATUS.md).
 
 ---
 
