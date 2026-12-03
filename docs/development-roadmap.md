@@ -1,127 +1,130 @@
 # MeetMind AI — Development Roadmap
 
-This roadmap enforces strict milestone gating: no milestone is marked complete until its implementation builds cleanly, passes automated/manual verification on the target Windows machine, and updates `DEVELOPMENT_STATUS.md`.
+**Last Updated**: 2026-12-03
+
+This roadmap enforces strict milestone gating: no milestone or phase is marked verified complete simply because UI elements exist. Code implementation, automated tests, controlled hardware benchmarks, and real multi-participant Google Meet validation are tracked separately, and milestone details live here while detailed benchmark logs live in [`DEVELOPMENT_STATUS.md`](../DEVELOPMENT_STATUS.md).
 
 ---
 
-## Milestone 0 — Environment & Architecture Validation *(Current)*
-**Objectives**:
-- Inspect workspace, OS, RAM, CPU, GPU/VRAM, storage, audio endpoints, and build toolchains.
-- Identify technical blockers (missing Rust toolchain, missing CMake/libclang/CUDA Toolkit, 7.37 GiB usable RAM constraint, GPLv3 FFmpeg licensing boundary).
-- Finalize system architecture, SQLite schema, privacy specification, and milestone plan.
+## Milestone Status Overview
 
-**Exit Criteria**:
-- [x] `docs/architecture.md`, `docs/data-model.md`, `docs/privacy.md`, `docs/development-roadmap.md`, and `DEVELOPMENT_STATUS.md` created.
-- [ ] User approves architecture and installs prerequisite Rust toolchain (`rustup`).
-
----
-
-## Milestone 1 — Desktop Foundation
-**Scope**:
-- Initialize `apps/desktop` with Tauri 2 + React + Vite (strictly `.js` / `.jsx`).
-- Structure Rust backend modules (`commands`, `database`, `devices`, `hardware`, `storage`, `session`).
-- Implement SQLite database connection (WAL mode, FK enforcement) and deterministic migration runner.
-- Implement Windows hardware profiler (RAM, CPU cores, GPU/VRAM via DXGI/WMI, disk space) and audio endpoint discovery (`IMMDeviceEnumerator`).
-- Build clean multi-view navigation shell (Dashboard, New Meeting, History, Settings: Audio/AI/Privacy) with genuine device/hardware inspection data.
-
-**Verification**:
-- `cargo test` passes migration, settings, and hardware/device discovery tests.
-- `npm run build` and `cargo tauri dev` launch cleanly on Windows 10.
+| Milestone | Title | Status | Notes |
+|---|---|---|---|
+| **Milestone 0** | Environment & Architecture Validation | **Completed** | Architecture, schema (`0001` baseline), privacy spec, and licensing boundaries verified |
+| **Milestone 1** | Desktop Application Foundation | **Completed** | Tauri 2 + React/Vite (`.js`/`.jsx`), SQLite WAL/FK, DXGI + WASAPI discovery |
+| **Milestone 2** | Dual-Stream WASAPI Recording | **Completed** | Separate Track A loopback + Track B mic capture on QPC timeline |
+| **Milestone 2.1** | Audio Queue Reliability & Recovery | **Completed** | `1024`-slot ring buffers, decoupled gap worker, crash recovery, `30-min` soak verified |
+| **Milestone 3** | Live Transcription Pipeline | **Completed** | `rubato` `16 kHz` resampling, Silero VAD, `whisper-server.exe` *(multilingual accuracy/translation tracked in M5 Phase 4)* |
+| **Milestone 4** | Post-Meeting Intelligence & Evidence | **Completed** | `llama-server.exe`, Map-Reduce extraction, grounded `evidence` linking, report versioning |
+| **Milestone 4.1** | Product Validation & Intelligence Quality | **Completed** | Deterministic validator (`flag_for_review`), instant PID cancel, optional CUDA evaluation |
+| **Milestone 5** | Google Meet AI Attendee & Participant Intelligence | **Current Milestone (In Progress)** | Phases 1–5 implemented in code & unit-tested; Phase 6 live multi-participant Meet validation pending |
+| **Milestone 6** | Cross-Meeting Commitment Tracking | **Planned** | Not implemented yet |
+| **Milestone 7** | Performance & Optimization | **Planned** | Not implemented yet |
+| **Milestone 8** | Release Preparation | **Planned** | Not implemented yet |
 
 ---
 
-## Milestone 2 — Dual Audio Recording *(Critical Gate)*
-**Scope**:
-- Native Windows WASAPI capture engine (`windows` crate):
-  - Track A: WASAPI Loopback (`eRender`) with QPC-aligned silence handling.
-  - Track B: Microphone (`eCapture`) event-driven capture.
-  - Shared `QueryPerformanceCounter` session timeline.
-  - `IMMNotificationClient` device disconnect & default-device-change handling.
-- Bounded ring buffers feeding crash-safe disk writers (raw/WAV segments with periodic header flush).
-- Start / Pause / Resume / Stop lifecycle, recording timer, live VU meters, active recording indicator, and device error banners.
-- Startup crash recovery for interrupted sessions.
+## Completed Milestones (Milestones 0 – 4.1)
 
-**Verification**:
-- Automated unit/integration tests for QPC timeline alignment, ring buffer overflow behavior, WAV finalization, and crash recovery.
-- Hardware tests on Nitro AN515-44: Mic-only, Loopback-only, Dual-stream simultaneous (short, 30-min, and 60-min stability runs), mid-recording USB/Bluetooth disconnect recovery, and forced-kill restart recovery.
+### Milestone 0 — Environment & Architecture Validation *(Completed)*
+- [x] Verify Windows 10 target machine, build toolchains (`rustc`, `cargo`, Node.js, MSVC Build Tools), memory ceiling (`~7.37 GiB` usable RAM, GTX 1650 `4 GB` VRAM), and licensing constraints (GPL FFmpeg excluded).
+- [x] Finalize [`architecture.md`](architecture.md), [`data-model.md`](data-model.md), and [`privacy.md`](privacy.md).
 
----
+### Milestone 1 — Desktop Application Foundation *(Completed)*
+- [x] Build Tauri 2 + React/Vite desktop shell (`apps/desktop`) using strictly `.js`/`.jsx`.
+- [x] Implement SQLite connection management (`WAL`, `foreign_keys = ON`, `busy_timeout = 5000`), versioned migrations, DXGI GPU profiling, and read-only WASAPI endpoint enumeration.
 
-## Milestone 3 — Live Transcription Pipeline
-**Scope**:
-- Pure-Rust 16 kHz mono resampling (`rubato`) for AI chunk preparation.
-- Silero VAD v5 integration to discard silence and short non-speech bursts before STT/language ID.
-- Managed multilingual `whisper.cpp` sidecar lifecycle (evaluating `ggml-tiny-q5_1` and `ggml-base-q5_1`; never defaulting to `.en` models) with health checks and crash auto-recovery.
-- Language-aware pipeline: auto-detection with speech-context accumulation and anti-flapping hysteresis, manual language mode, preferred language hints, `NULL`/unknown fallback for low-confidence segments, and strict `translate = false` (preserve original spoken language).
-- Durable SQLite job queue (`pending -> processing -> completed/retry/failed`) decoupled from audio capture.
-- Real-time transcript streaming to the Live Meeting Workspace with provisional speaker labels (`You (Mic)` vs `Remote Audio`) and unobtrusive detected-language indicators (no settings clutter).
+### Milestone 2 — Dual-Stream WASAPI Recording *(Completed)*
+- [x] Implement native Windows WASAPI Track A (System Loopback) and Track B (Microphone) capture (`windows` `0.58`) with QPC-aligned `DriftTracker` and `IMMNotificationClient` endpoint disconnect monitoring.
 
-**Verification**:
-- Audio capture remains uninterrupted when Whisper sidecar is forcibly killed mid-meeting, and when running concurrently with Google Meet / Zoom.
-- Benchmark `ggml-tiny-q5_1` vs `ggml-base-q5_1` on Ryzen 5 4600H + 8 GB RAM across: English, Hindi, Bengali, mixed-language (code-switching), language detection reliability, CPU %, RAM RSS (<600 MB target), and latency.
-- Multilingual fixture tests (EN-only, HI-only, BN-only, EN-HI, EN-BN, multi-speaker different languages, short ambiguous speech, noisy audio, overlapping speech) — never mark a language as verified until tested with actual audio.
+### Milestone 2.1 — Audio Queue Reliability & Recovery *(Completed)*
+- [x] Harden `1024`-slot bounded ring writers with buffer recycling, non-blocking page flushes, decoupled `TimelineEventWorker` (`2048`-slot `audio_gaps` persistence), gap-aware chunk boundaries, and `.wav.part` startup recovery (`30-min` soak verified with `0` overruns).
+
+### Milestone 3 — Live Transcription Pipeline *(Completed — Multilingual Quality Tracked in M5)*
+- [x] Implement pure-Rust `16 kHz` `rubato` resampling, in-process Silero VAD v5 (`ort` CPU), gap-safe `SpeechWindowQueue`, `whisper-server.exe` sidecar, SQLite `0004` + FTS5, and live transcript UI (`15-min` soak verified).
+- *Follow-up tracked in M5 Phase 4*: Initial `tiny`/`base`/`small` Whisper models showed poor Hindi/Bengali script fidelity and lacked user-facing English translation.
+
+### Milestone 4 — Post-Meeting AI & Evidence Engine *(Completed)*
+- [x] Implement managed `llama-server.exe` orchestration (unloading live Whisper first), overlapped Map-Reduce context partitioning, grounded `evidence` verification, non-overwrite report versioning (`0005`), and interactive History evidence UI.
+
+### Milestone 4.1 — Product Validation & Intelligence Quality *(Completed)*
+- [x] Add deterministic validation rules (`flag_for_review` `0006` + EN/HI/BN weekday checks + owner/numeric/contradiction flagging), instant PID cancellation (`~2.13 s`), and verified optional CUDA 12.4 `llama.cpp` support alongside CPU fallback.
 
 ---
 
-## Milestone 4 — Post-Meeting AI & Evidence Engine
-**Scope**:
-- Sequential post-meeting orchestrator (unloads live STT before running final passes):
-  1. Final multilingual `whisper.cpp` transcription pass (evaluating `ggml-small-q5_1` runtime memory & speed on 8 GB RAM before making default), storing `detected_language` and `language_confidence` per segment.
-  2. Track-aware + ONNX speaker embedding diarization (`Speaker 1`, `Speaker 2`, ...) with echo-bleed flagging.
-  3. Timeline alignment merging Track A and Track B segments while preserving original spoken text and language transitions.
-  4. Managed multilingual `llama.cpp` sidecar inference (evaluating `Qwen2.5-3B-Instruct Q4_K_M` primary and `Qwen2.5-1.5B-Instruct Q4_K_M` fallback) with strict JSON schema extraction and user-selected `report_language`.
-- Generate structured summary, decisions, action items (state machine: `detected` / `awaiting_confirmation`), blockers, and unresolved questions.
-- Every extracted item linked in `evidence` table to exact `segment_id` + quote (in original spoken language) + timestamp; clickable evidence jump in UI.
-- Per-segment manual language correction UI and report output language selector.
-- Offline full-text search (`FTS5` `unicode61`) across meeting history in EN/HI/BN scripts.
+## Current Milestone: Milestone 5 — Google Meet AI Attendee & Participant Intelligence *(In Progress)*
 
-**Verification**:
-- Schema validation tests ensuring null owners/deadlines when unstated (no hallucinated defaults) and verifying cross-lingual evidence quotes match source segments verbatim.
-- Separate LLM benchmark across English, Hindi, Bengali, and mixed-language transcripts for summary quality, decision/action/owner/deadline extraction, evidence accuracy, and JSON reliability.
-- End-to-end post-meeting memory & latency benchmark on 8 GB RAM / 4 GB GTX 1650 (VRAM & pagefile monitoring).
+MeetMind joins Google Meet inside the user's selected signed-in Chrome profile (`chrome.exe --profile-directory=...`), enforces local privacy defaults (`camera off`, `mic muted`), pairs an unpacked MV3 extension (`extensions/meetmind-chrome`) over `127.0.0.1:47821`, separates voices locally, and aims to deliver unified **English** transcripts attributed to **actual Google Meet participant names**.
+
+### Phase 1: Meeting Integration *(Implemented; Live Single/Two-Person Join Tested)*
+- [x] **Existing Chrome Profile Integration**: Enumerate local Chrome profiles (`Default`, `Profile N`, display names, emails) without requesting or storing Gmail passwords.
+- [x] **Google Meet Link Handling**: Validate and canonicalize `meet.google.com` URLs/codes (`attendee/chrome.rs`).
+- [x] **Extension Connection**: MV3 service worker pairs reliably to pure-Rust WebSocket bridge on `127.0.0.1:47821` with Chrome extension origin enforcement.
+- [x] **Camera-Off & Mic-Muted Defaults**: Enforce camera OFF and mic MUTED on prejoin (`meet_content.js`), clicking `Join now` / `Ask to join`.
+- [x] **Join & Admission Detection**: Track `prejoin`, `waiting_for_admission`, `joined`, `rejected`, and `disconnected` states cleanly.
+
+### Phase 2: Remote Audio Pipeline *(Implemented; Automated PCM & Desktop Loopback Tested)*
+- [x] **Remote Audio Capture**: Capture WebRTC audio in `"world": "MAIN"` (`MediaStreamTrackProcessor` + `AudioContext` fallback) alongside Windows WASAPI Track A meeting capture (`attendee/mod.rs`).
+- [x] **PCM & Telemetry Transport to Rust**: Stream `meet_state`, participant rosters, WebRTC `trackIds`/`ssrcs`, and optional `16 kHz` `i16le` PCM frames to Rust.
+- [x] **Stable Audio Processing**: Reuse bounded disk chunk writers (`AtomicChunkWriter`) and `rubato` `16 kHz` resampling without dropping frames.
+- [x] **VAD & Live Whisper Integration**: Harden Silero VAD (`min_silence_ms = 750`, `< 1.8 s` burst coalescing) and connect `ggml-large-v3-turbo-q5_0` CUDA (`60s` startup budget).
+- [x] **Transcript Persistence**: Store segments, track continuity flags, VAD probabilities, and FTS5 index entries in SQLite (`0004`–`0010`).
+
+### Phase 3: Participant Intelligence *(Implemented in Code & Unit-Tested; Real Multi-Person Validation Pending)*
+- [x] **Actual Participant-Name Extraction (Code Implemented)**: Multi-selector tile, `[role="listitem"]` People drawer auto-sync, and accessibility ARIA extraction (`meet_content.js`) plus `isSelf` separation (`(You)`, `visual_effects`, `Turn on microphone` label checks) and exclusion of Chrome OS profile names (`"Work"`).
+- [x] **Participant Join & Leave Detection (Code Implemented)**: Sync `meeting_participants` (`join_count`, `is_currently_present`, `first_seen_offset_ms`, `last_seen_offset_ms`) in SQLite.
+- [x] **Track-to-Participant Inspection**: Collect WebRTC `webrtcTrackIds` and active receiver `ssrcs` via `RTCRtpReceiver::getSynchronizationSources()`; document honest mixed-audio limitation where Chrome merges remote streams.
+- [x] **Speaker-to-Name Mapping & Diarization Fallback (Code Implemented)**: Internal 3D-Speaker CAM++ ONNX clustering (`192-dim`) combined with `sole_remote_roster` (`1`-remote calls) and active DOM/caption corroboration (`captions`, `tile_ring`, `pulse`, `single_unmuted`); generic `Speaker N` labels hidden from normal user-facing labels.
+- [x] **Unknown Identity Handling**: Display `Unknown participant` whenever reliable attribution is unavailable or voices collide.
+- [x] **Manual Corrections**: Inline cluster-wide and single-segment renaming (`assign_speaker_name`, `reassign_segment_speaker`) persisted with reversible audit history (`speaker_corrections`).
+- [ ] **Live Multi-Participant Verification**: Confirm zero `Detected Participants (0)` regressions and reliable real-name mapping across live `2`-, `3`-, and `5`-participant Google Meet sessions.
+
+### Phase 4: Multilingual English Output *(Code & Synthetic Benchmark Verified; Real-Call Ground Truth Pending)*
+- [x] **Multilingual ASR Selection**: Configure `ggml-large-v3-turbo-q5_0` (`-nfa -ac 704`) + script-preserving custom vocabulary prompts (`custom_vocabulary`) and Devanagari-vs-Bengali disambiguation (`language.rs`).
+- [x] **Local English Translation Pipeline**: Preserve pure English directly (`0 ms` passthrough) and translate Hindi, Bengali, non-Latin scripts, and Romanized Hinglish/Banglish into English (`translator.rs` using `qwen2.5-3b-instruct-q4_k_m`).
+- [x] **Internal Evidence Retention**: Persist original ASR text internally in `segments.raw_text` (`Show Source ASR (Debug)` toggle, hidden in normal transcript UI).
+- [x] **Synthetic & Pre-Recorded Evaluation**: Verified `0` Indic script leaks across controlled synthetic/pre-recorded corpus (`end_to_end_upgraded_multilingual_diarization_benchmark`).
+- [ ] **Live Ground-Truth Evaluation**: Measure Hindi-to-English, Bengali-to-English, short-utterance Bengali, and EN–HI / EN–BN code-switching accuracy, names, dates, and numbers in live human Google Meet calls.
+
+### Phase 5: GPU and Resource Optimization *(Implemented & Component-Verified; Long Soak Pending)*
+- [x] **Component-Level Acceleration**: Whisper CUDA (`engines/whisper/cuda/`, `-nfa`, `-ac 704`) + adaptive Qwen2.5-3B translator (`-ngl 99` / `-ngl 22` / CPU) + CPU ONNX for Silero VAD & CAM++ (`0 MiB` VRAM contention).
+- [x] **CPU Fallback Without Silent Misconfiguration**: Automatic fallback to `engines/whisper/Release/whisper-server.exe` and `engines/llama/cpu/llama-server.exe` when GPU startup/headroom is unavailable, surfaced via backend telemetry (`executionBackend`).
+- [x] **RAM & VRAM Monitoring**: Live NVIDIA VRAM / GPU utilization (`nvidia-smi`) and child process `WorkingSetSize` telemetry exposed in `ReadinessPage.jsx`, `MeetAttendeePage.jsx`, and `MeetingIntelligenceSections.jsx`.
+- [x] **Sequential Scheduling & Mutual Exclusion**: `IntelligenceManager` drains and unloads Whisper + Translator before launching LLM extraction; concurrent recording/transcription blocked during active LLM jobs.
+- [ ] **Long-Duration Call Resource Stability**: Verify memory/VRAM bounds and zero sidecar leakage over sustained `30–60+ minute` active Google Meet sessions.
+
+### Phase 6: Real-World Validation *(Pending)*
+Test controlled Google Meet sessions with consenting participants across **two**, **three**, and **five** speakers:
+- [x] **Automated Unit & Offline Pipeline Checks Passed** *(not live Meet calls)*: `39` Rust unit/integration tests, WS `16 kHz` PCM end-to-end test, and synthetic/pre-recorded sequential CUDA tests passed.
+- [ ] **Controlled `2`-Participant Meet Session**: Verify mic-muted self separation (`is_self`), remote participant detection, real speaker name on live English transcript segments, and post-meeting report generation.
+- [ ] **Controlled `3`-Participant Meet Session**: Verify participant join/leave state transitions, turn switches, mixed English + Hindi utterances translated to English, and accurate attribution without speaking-order guessing.
+- [ ] **Controlled `5`-Participant Meet Session**: Verify Spotlight/grid off-screen participant detection, overlapping speech (`Unknown participant` honest fallback when ambiguous), Bengali + Hindi + EN code-switching translation quality, CUDA VRAM stability under Chrome video load, and manual speaker correction workflow.
+
+### Milestone 5 Final Acceptance Criteria
+Milestone 5 is complete only when **all 11 criteria** below are verified on actual sessions (noting that `Unknown participant` remains the expected honest result whenever Google Meet does not expose sufficient signal to attribute mixed audio reliably):
+
+1. [x] Reliable meeting joining inside the chosen signed-in Chrome profile *(verified in live test calls)*.
+2. [ ] Consistent camera-OFF and microphone-MUTED prejoin/in-call state reporting *(updated in `meet_content.js`; awaiting live multi-call re-confirmation)*.
+3. [x] Stable remote audio capture without unrelated desktop bleed or crashes *(verified across capture tests and real sessions)*.
+4. [ ] Responsive GPU-accelerated live transcription (`60s` CUDA cold-start fix verified in unit/integration tests; awaiting live Meet re-confirmation).
+5. [ ] Actual participant-name extraction verified across `2`-, `3`-, and `5`-person Meet views (`Detected Participants` count matches roster).
+6. [ ] Reliable identity-to-voice mapping where Meet metadata supports it (and `Unknown participant` instead of `Speaker 1`/`Speaker 2` or fabricated names when ambiguous).
+7. [ ] English-only user-facing transcript, summary, decisions, action items, and reports *(code & synthetic verified; live Meet verification pending)*.
+8. [ ] Verified Hindi-to-English and Bengali-to-English translation accuracy backed by controlled live ground-truth evaluation.
+9. [x] Verified component GPU execution, sequential VRAM bounds (`<= 4 GB` GTX 1650 ceiling), and CPU fallback behavior *(verified on target hardware)*.
+10. [ ] Completed real multi-participant (`2`, `3`, and `5` consenting participants) Google Meet validation.
+11. [x] Zero regressions in prior M2–M4.1 recording, gap integrity, crash recovery, and evidence-linked report workflows *(verified via `cargo test --lib` & release builds)*.
 
 ---
 
-## Milestone 5 — Google Meet AI Attendee & Existing-Profile Chrome Integration *(Next Milestone)*
-**Product Shift & Architecture**:
-- MeetMind opens Google Meet directly inside the user's **existing logged-in Chrome profile** (`chrome.exe --profile-directory=...`) rather than a separate isolated browser window, paired with a **pure-Rust** backend and a lightweight unpacked **MV3 Chrome Extension (`extensions/meetmind-chrome`)** scoped strictly to `https://meet.google.com/*` (zero Node.js runtime).
-- Does **not** depend on Google's deprecated Meet Media API (announced Oct 28, 2026; shutdown Jan 15, 2027) or external virtual audio drivers; user chooses their logged-in Chrome profile (`Default`, `Profile 3`, etc.) in MeetMind (no Gmail passwords ever stored in MeetMind).
-- Because Chrome 136+ disables CDP on the default `User Data` directory and Windows 10 Build `19045` lacks WASAPI Process Loopback (`Build 20348+`), the extension taps isolated remote WebRTC audio inside the armed Meet tab (`"world": "MAIN"`) and streams `16 kHz` PCM over a Chrome-extension-only `127.0.0.1` WebSocket straight into Rust's existing `AtomicChunkWriter` → `Silero VAD` → `whisper-server.exe` → `SQLite` pipeline.
+## Future Milestones (Planned, Not Implemented)
 
-**Phase 1 — Five Foundational Proofs (Required Before Full UI Expansion)**:
-1. Open the pasted Meet link in the user's selected existing logged-in Chrome profile (retaining login without a separate Chrome window).
-2. Enforce camera OFF + microphone MUTED by default on prejoin when armed by MeetMind and click Join / Ask to join.
-3. Accurately detect admission & call states: `waiting_for_admission`, `joined`, `rejected` / `denied`, and `disconnected` / `ended` without bypassing host admission controls.
-4. Capture isolated remote meeting audio with zero unrelated desktop audio bleed and zero acoustic feedback.
-5. Stream captured audio into MeetMind's existing `Silero VAD` + `whisper-server.exe` + `SQLite` pipeline to emit live transcript segments.
+### Milestone 6 — Cross-Meeting Commitment State Machine & Accountability *(Planned)*
+- Action item confirmation workflow (confirm, edit, reassign, complete, cancel) and overdue detection against explicit `due_at` timestamps.
+- Cross-meeting lineage (`origin_action_item_id`) surfacing open/overdue commitments into new meeting briefs.
 
-**Phase 2 — Live AI Attendee Workspace & Minutes**:
-- Connect live minutes, rolling action-item/blocker extraction, active speaker participant cues from Meet DOM, and full M4/M4.1 post-meeting evidence report UI.
+### Milestone 7 — Performance & Optimization *(Planned)*
+- First-run automated CPU vs. CUDA micro-benchmark recommending hardware tiers, adaptive RAM/VRAM throttling, and `60+` minute soak + fault-injection suites.
 
----
-
-## Milestone 6 — Cross-Meeting Commitment State Machine & Accountability
-**Scope**:
-- Action item confirmation workflow (edit, confirm, reject, reassign, complete, cancel).
-- Overdue detection against explicit `due_at` timestamps.
-- Cross-meeting commitment tracking: surface open/overdue commitments from prior meetings in new meeting pre-briefs and post-meeting checks.
-- Dedicated Commitments & Accountability view.
-
-**Verification**:
-- State machine transition tests and multi-meeting linkage tests.
-
----
-
-## Milestone 7 — Performance & Optimization
-**Scope**:
-- Built-in CPU vs CUDA micro-benchmark on first run to recommend optimal backend/model tier for the user's RAM & VRAM (with Vulkan disabled by default on conflicting dual-GPU hosts).
-- Adaptive memory guardrails (checks available physical RAM/VRAM before spawning LLM/Whisper).
-- Queue batching optimizations, 60+ minute soak tests, and fault-injection recovery tests.
-
----
-
-## Milestone 8 — Release Preparation
-**Scope**:
-- Tauri Windows installer (NSIS/MSI) with WebView2 bootstrapper check.
-- Onboarding wizard + transparent Model Manager (checksum-verified downloads, license display).
-- Storage cleanup tools, diagnostic log bundle exporter (transcript-redacted), and user documentation.
+### Milestone 8 — Release Preparation *(Planned)*
+- Signed Windows NSIS/MSI installer with WebView2 check, onboarding & transparent Model Manager UI, storage cleanup utilities, and redacted diagnostic exporter.
