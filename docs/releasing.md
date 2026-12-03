@@ -83,7 +83,7 @@ node --test scripts/version.test.mjs
 ### Platform Notes (Chrome Extension & Windows Installers)
 
 - **Chrome MV3 Extension (`extensions/meetmind-chrome/manifest.json`)**: Chrome requires numeric dot-separated digits (`0.1.0`, `0.2.0`) and **rejects** SemVer prerelease suffixes like `-alpha.1`. `npm run version:check` prints an informational notice if `manifest.json` differs from the `MAJOR.MINOR.PATCH` core; update `manifest.json` (and matching `extension_hello` version if needed) only with numeric `MAJOR.MINOR.PATCH` when releasing extension updates.
-- **Windows MSI (`WiX`)**: Tauri's `tauri.conf.json` derives numeric MSI `ProductVersion` (`major.minor.patch.build`) automatically from `version` unless `bundle.windows.wix.version` is overridden (`config.schema.json`). Always run the full Tauri release build before tagging to catch any Windows bundler constraints early.
+- **Windows Installers (`NSIS` vs `WiX MSI`)**: WiX MSI requires strictly numeric `ProductVersion` identifiers (`optional pre-release identifier in app version must be numeric-only... for msi target`) and rejects `-alpha.N` / `-beta.N` / `-rc.N` suffixes unless `bundle.windows.wix.version` is overridden. Therefore, build prereleases (`-alpha`, `-beta`, `-rc`) with **`npx tauri build --bundles nsis`** (verified producing `MeetMind AI_0.2.0-alpha.1_x64-setup.exe`), and use `npx tauri build` (NSIS + MSI) on numeric `MAJOR.MINOR.PATCH` releases.
 
 ---
 
@@ -143,9 +143,11 @@ Follow these 13 steps in order for every release:
 7. **Run Tauri Release Build**:
    ```powershell
    cd d:\Meet-Mind-AI\apps\desktop
-   # Verify release executable builds cleanly:
+   # Verify release executable compiles cleanly:
    npx tauri build --no-bundle
-   # Or build Windows installers (NSIS / MSI) when ready for distribution:
+   # For prereleases (-alpha / -beta / -rc), build NSIS setup installer:
+   npx tauri build --bundles nsis
+   # For stable MAJOR.MINOR.PATCH releases, build both NSIS & MSI installers:
    npx tauri build
    ```
 8. **Review Git Changes**:

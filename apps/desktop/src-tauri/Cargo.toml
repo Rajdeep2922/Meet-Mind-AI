@@ -1,6 +1,6 @@
 [package]
 name = "meetmind-desktop"
-version = "0.1.0"
+version = "0.2.0-alpha.1"
 description = "MeetMind AI — Local-first Windows AI meeting companion"
 authors = ["MeetMind AI"]
 edition = "2021"

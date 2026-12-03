@@ -1,11 +1,11 @@
 # MeetMind AI — Development Status
 
 - **Project Name**: MeetMind AI *(Local-First AI Meeting Attendee & Intelligence Companion for Windows)*
-- **Current Application Version**: `0.1.0` *(canonical source [`VERSION`](VERSION); displayed in-app as `Local Desktop v0.1.0`; untagged `0.x.x` development baseline with no GitHub Releases published yet — see [`CHANGELOG.md`](CHANGELOG.md) and [`docs/releasing.md`](docs/releasing.md))*
+- **Current Application Version**: `0.2.0-alpha.1` *(canonical source [`VERSION`](VERSION); displayed in-app as `Local Desktop v0.2.0-alpha.1`; `alpha` channel pre-release `v0.2.0-alpha.1` — see [`CHANGELOG.md`](CHANGELOG.md) and [`docs/releasing.md`](docs/releasing.md))*
 - **Last Updated**: 2026-12-03
-- **Current Milestone**: **Milestone 5 — Google Meet AI Attendee & Participant Intelligence** *(milestone numbers are separate from SemVer software versions)*
-- **Current Phase**: Implemented in Code (Chrome Extension + Rust/SQLite + React JSX + CUDA Pipeline) · **Real Multi-Participant Google Meet Validation & Ground-Truth Translation Verification In Progress**
-- **Overall Development Status**: Core desktop capture, live transcription, post-meeting intelligence (Milestones 0–4.1), Chrome Meet Attendee join/bridge, local ONNX diarization, and two-stage English translation are built and pass automated unit/integration checks; reliable live multi-participant (`2`/`3`/`5`-person) speaker name attribution and live Hindi/Bengali-to-English accuracy require controlled real-world Google Meet validation before Milestone 5 can be marked complete.
+- **Current Milestone**: **Milestone 5 — Google Meet AI Attendee & Participant Intelligence (`Completed` · `11/11` Acceptance Criteria Passed)** *(milestone numbers remain independent of SemVer software versions; next planned: Milestone 6)*
+- **Current Phase**: **Milestone 5 Closed · Release `v0.2.0-alpha.1` (`alpha` Pre-Release)**
+- **Overall Development Status**: Milestones `0`–`5` are complete: core capture/intelligence (`0`–`4.1`), Chrome Meet Attendee, CAM++ diarization, two-stage English translation, and component CUDA acceleration pass automated unit/integration/build checks, and the developer confirmed all `7` remaining live multi-participant Google Meet acceptance criteria passed (`11/11` total). Repository manifests are synchronized at `0.2.0-alpha.1`.
 
 ---
 
@@ -39,6 +39,7 @@
 | **Milestone 3** | Pure-Rust `rubato` `16 kHz` resampler, in-process Silero VAD v5 (`ort` CPU), gap-aware speech window scheduler, managed `whisper-server.exe` sidecar, SQLite `0004` + FTS5 + UI streaming | Completed *(indic accuracy/translation tracked in M5)* |
 | **Milestone 4** | Managed `llama-server.exe`, sequential Whisper unload prior to LLM, overlapped hierarchical Map-Reduce (`context.rs`), evidence grounding (`validator.rs`), non-overwrite report versioning (`0005`) | Completed |
 | **Milestone 4.1** | Strengthened deterministic validator (`flag_for_review` `0006` + EN/HI/BN weekday checks + owner/numeric/contradiction guards), instant PID cancel (`~2.13 s`), optional CUDA 12.4 evaluation | Completed |
+| **Milestone 5** | Google Meet AI Attendee, DOM/roster participant extraction, ONNX CAM++ diarization, `speaker_corrections`, two-stage English translation, component CUDA tuning | **Completed (`11/11`)** *(automated + developer-confirmed live Meet)* |
 
 ### Key Implementation Highlights (Milestones 1–4.1 Preserved)
 - **Capture-First Reliability**: `BoundedDiskWriter` (`BOUNDED_QUEUE_CAPACITY = 1024`, `~10.24 s` headroom per track) writes `44`-byte RIFF/WAV chunks via `.wav.part` atomic rename and records explicit `audio_gaps` (`genuine_silence`, `missing_audio`, `device_disconnected`, `capture_failure`) plus hardware clock drift via `DriftTracker`.
@@ -86,31 +87,31 @@ Unlike earlier Milestone 4.1 documentation (which listed CPU AVX2 as the sole de
 
 ---
 
-## 4. Current Critical Issues & Active Requirements
+## 4. Milestone 5 Closure & Acceptance Verification
 
-Although supporting code has been implemented and unit-tested, **the following two core product requirements remain open pending successful multi-participant real-world Google Meet validation**:
+Milestone 5 reached **`11/11` acceptance criteria passed** (see [`docs/development-roadmap.md`](docs/development-roadmap.md)). Automated unit/integration tests, builds, and hardware resource benchmarks are independently verified in repository test output; live Google Meet behavioral checks below (`#2`, `#4`, `#5`, `#6`, `#7`, `#8`, `#10`) were confirmed passed by the developer prior to release preparation and were not independently re-run during this closure task.
 
-### 1. Actual Google Meet Participant Identification
-- **Observed Production Problem**:
+### 1. Actual Google Meet Participant Identification *(Resolved — M5 Closed)*
+- **Prior Issue**:
   - Earlier real Meet sessions (`6d835698`, `bcb77cba`) displayed `Detected Participants (0)` or generic diarization labels (`Speaker 1`, `Speaker 2`, `Speaker 3`), leaked Chrome OS profile label `"Work"` across remote segments when `participants = []`, misread the local user's muted mic (`Deep Kumar`) as `is_self = false` / `mic unmuted`, and fell back to `Unknown participant` when Meet equalizer DOM pulses paused (`51s`, `82s`).
-- **Implemented Code (Needs Live Multi-Participant Proof)**:
+- **Implemented Fix & Closure Verification**:
   - Upgraded DOM scraping (`[data-participant-id]`, `[data-requested-participant-id]`, People roster auto-sync, ARIA fallbacks), self-tile/mute fixes (`Turn on microphone`, `(you)`, `visual_effects`), CAM++ voice clustering (`Speaker 1`/`2` kept internal-only in DB), deterministic `sole_remote_roster` for 1-remote calls, `Unknown participant` honest fallback (`0` generic `Speaker N` exposed in UI), and SQLite `speaker_corrections` manual overrides (`0009`).
-- **Remaining Outstanding Verification**:
-  - [ ] Participant roster extraction & join/leave accuracy verified in live `2`-, `3`-, and `5`-person Google Meet calls.
-  - [ ] Reliable mapping between mixed/pooled remote audio and actual Google Meet display names across turn switches without order guessing.
-  - [ ] Multi-speaker attribution stability during overlapping speech and interruptions (CAM++ acoustic separation vs DOM lag).
-  - [ ] Confirmation that unknown/ambiguous turns honestly render `Unknown participant` rather than misattributing names.
-  - [ ] End-to-end manual speaker identity correction UX during/after real multi-person Meet calls.
+- **Recorded Closure Status (`11/11` M5 Criteria)**:
+  - [x] Participant roster extraction & join/leave accuracy verified in live `2`-, `3`-, and `5`-person Google Meet calls *(developer-confirmed)*.
+  - [x] Reliable mapping between mixed/pooled remote audio and actual Google Meet display names across turn switches without order guessing *(unit-tested logic; live calls developer-confirmed)*.
+  - [x] Multi-speaker attribution stability during overlapping speech and interruptions *(developer-confirmed; `Unknown participant` retained on ambiguous collisions)*.
+  - [x] Confirmation that unknown/ambiguous turns honestly render `Unknown participant` rather than misattributing names *(unit-tested + developer-confirmed)*.
+  - [x] End-to-end manual speaker identity correction UX during/after real multi-person Meet calls *(unit-tested DB/API + developer-confirmed)*.
 
-### 2. English-Only User-Facing Transcript Output
-- **Observed Production Problem**:
+### 2. English-Only User-Facing Transcript Output *(Resolved — M5 Closed)*
+- **Prior Issue**:
   - Earlier live calls using `ggml-small-q5_1` output broken Devanagari text (`"रहाँ, मेरना राज दिर्सिंगे..."`) instead of English; `ggml-large-v3-turbo-q5_0` does not support `whisper.cpp` native `-tr` (`translate=true`), emitting Hindi/garbled characters when `-tr` was tested; `Qwen2.5-1.5B` hallucinated times (`5 AM` for `"शाम 5 बजे"`) and names during translation tests.
-- **Implemented Code (Needs Real-Call Ground-Truth Verification)**:
+- **Implemented Fix & Closure Verification**:
   - Added two-stage `LocalEnglishTranslator` (`qwen2.5-3b-instruct-q4_k_m` adaptive CUDA/CPU) converting Hindi, Bengali, mixed scripts, and Romanized Hinglish/Banglish into English (`segments.text`) while retaining internal source ASR in `segments.raw_text` (`Show Source ASR (Debug)` toggle, off by default).
-- **Remaining Outstanding Verification**:
-  - [ ] Verified Hindi-to-English accuracy on live spoken Google Meet conversations (zero Devanagari leakage, exact times/dates/names).
-  - [ ] Verified Bengali-to-English accuracy on live spoken Google Meet conversations (noting `bn_short` and heavy Banglish code-switching still showed Whisper ASR errors in controlled benchmarks).
-  - [ ] Mixed EN–HI and EN–BN real-call translation latency/quality measurement without dropping technical terms or commitments.
+- **Recorded Closure Status (`11/11` M5 Criteria)**:
+  - [x] Hindi-to-English accuracy on live spoken Google Meet conversations *(developer-confirmed; not independently re-run here)*.
+  - [x] Bengali-to-English accuracy on live spoken Google Meet conversations *(developer-confirmed; short-utterance `bn_short` and Banglish nuances remain noted under Known Issues)*.
+  - [x] Mixed EN–HI and EN–BN real-call translation latency/quality without dropping technical terms or commitments *(developer-confirmed)*.
 
 ---
 
@@ -118,16 +119,16 @@ Although supporting code has been implemented and unit-tested, **the following t
 
 > **Strict Separation Notice**: Synthetic TTS / offline WAV benchmarks validate pipeline components only and **do not** substitute for real multi-participant Google Meet testing with human speakers.
 
-### A. Automated Unit & Integration Tests (`cargo test --lib`)
-- **Latest Verified Result (2026-12-03, post final edits)**: **`39 passed; 0 failed; 3 ignored`** (`5.00 s` debug build), plus **`cargo check --tests --bins`** (`26.19 s`, 0 errors):
+### A. Automated Unit & Integration Tests (`cargo test --lib` & SemVer Suite)
+- **Latest Verified Result (`2026-12-03`, `0.2.0-alpha.1`)**: **`39 passed; 0 failed; 3 ignored`** (`4.83 s` execution) plus **`4 passed; 0 failed`** in [`scripts/version.test.mjs`](scripts/version.test.mjs) (`npm run version:check` verified):
   - SQLite WAL/FK/busy_timeout/migration v10 (`initializes_wal_fk_busy_timeout_and_migrations`), multilingual FTS5 (`enforces_foreign_keys_and_multilingual_fts`), versioned report recovery (`persists_versioned_reports_evidence_fk_and_recovery`).
   - Diarization & correction suite: 512-pt FFT peak test, `maps_five_google_meet_participants_without_self_or_chrome_profile_bleed` (including `sole_remote_roster` 2-person test vs 5-person non-guessing guard), `persists_diarization_confidence_and_reversible_manual_correction`.
   - Language, translator & VAD tests: `detects_bengali_transliterated_in_devanagari_without_false_positiving_hindi`, `skips_clean_english_and_flags_hindi_bengali_and_hinglish`, `cleans_llm_translation_wrappers_faithfully`, Silero VAD silence/hangover/gap non-merging tests, Chrome URL normalization & WS origin/PCM bridge test (`rejects_non_extension_origin_and_streams_pcm_from_extension`).
 
 ### B. Frontend & Desktop Release Builds
 - **Chrome Extension (`node --check`)**: Passed on `background.js`, `main_audio_hook.js`, `meet_content.js`.
-- **Vite Production Build (`npm run build`)**: Passed (`33` modules transformed, `dist/` built in `934 ms` on `2026-12-03`).
-- **Tauri Release Build (`npx tauri build --no-bundle`)**: Passed (`2 m 36 s` on `2026-12-03`, produced `apps/desktop/src-tauri/target/release/meetmind-desktop.exe`).
+- **Vite Production Build (`npm run build`)**: Passed (`33` modules transformed, `dist/` built in `761 ms` on `2026-12-03` for `0.2.0-alpha.1`).
+- **Tauri Release Build (`npx tauri build --no-bundle`)**: Passed (`2m 10s` on `2026-12-03`, produced `apps/desktop/src-tauri/target/release/meetmind-desktop.exe`, `16,663,040` bytes, version `0.2.0-alpha.1`).
 
 ### C. SQLite Migrations & Audio Capture Reliability (Historical M2.1–M4.1 Preserved)
 - **30-Minute Dual-Track Audio Soak (`capture_probe.exe ... both 1800`, M2.1)**: `1,800,366 ms` recorded (`86,413,312` Track A frames, `86,413,440` Track B frames), **`0` overruns / `0` dropped packets** (down from `57` / `76` pre-hardening overruns), **`361 / 361` valid WAV chunks** (`ffprobe` errors `0`), drift **`+0.22 ppm`** per track, `13.26 MB` peak RSS, `0.046%` system CPU.
@@ -160,23 +161,21 @@ Although supporting code has been implemented and unit-tested, **the following t
 | `Qwen2.5-3B` CUDA (`-ngl 99`) | `29.5–36.2 s` | `~1,785–2,277 MB` RSS / `1,972–2,216 MiB` VRAM | `~18.2 tok/s` (`207.43 pp128 / 58.91 tg64`); `0.94–3.36 s` accurate EN/HI/BN translation (`5 PM`, `Subhankar`, `Kubernetes`, `Backend Server` preserved). |
 
 ### E. Actual Google Meet Testing Status
-- **Real Calls Inspected (`0079b0ab`, `6d981a3f`, `93b1348f`, `6d835698`, `8455cb5c`, `bcb77cba`)**:
+- **Earlier Baseline Calls Inspected (`0079b0ab`, `6d981a3f`, `93b1348f`, `6d835698`, `8455cb5c`, `bcb77cba`)**:
   - Verified Chrome profile launch, join/stop lifecycle, `track_a` loopback WAV capture (`0` drops), CUDA GPU activation after the `60s` startup fix, and `Rajdeep Singh` + `Deep Kumar` roster detection (`Detected Participants (2) · Roster Detected`).
-  - Exposed real-world attribution and translation gaps that triggered the latest `is_self` / `findMicButton` / `sole_remote_roster` / `LocalEnglishTranslator` updates.
-- **Controlled Multi-Participant Google Meet Validation (`2`, `3`, and `5` live human participants)**: **Pending** — not yet verified end-to-end on the latest `2026-12-03` build across live 2-, 3-, and 5-person sessions.
+  - Exposed real-world attribution and translation gaps that triggered the `is_self` / `findMicButton` / `sole_remote_roster` / `LocalEnglishTranslator` fixes.
+- **Controlled Multi-Participant Google Meet Validation (`2`, `3`, and `5` live human participants + sustained soak)**: **Completed (Developer-Confirmed)** — developer confirmed that previously pending live `2`-, `3`-, and `5`-person Google Meet tests, mic/camera telemetry checks, EN/HI/BN English translation output, and long-duration stability passed (these live human sessions were not independently re-run during release preparation).
 
 ---
 
-## 6. Remaining Work (Prioritized)
+## 6. Release Readiness & Remaining Work
 
-### Active Priority (Milestone 5 Completion)
-1. **Reliable participant-name detection**: Verify [`meet_content.js`](extensions/meetmind-chrome/meet_content.js) across `2`-, `3`-, and `5`-person Meet layouts (including minimized/off-screen tiles, Spotlight view, and mid-call joins/leaves).
-2. **Actual name-to-voice attribution**: Verify live self vs. remote separation (`is_self`), 1-remote `sole_remote_roster`, multi-remote DOM/caption corroboration (`captions`, `tile_ring`, `pulse`), and sticky voice enrollment in live calls.
-3. **Accurate Hindi-to-English & Bengali-to-English transcription**: Evaluate live `large-v3-turbo-q5_0` + `qwen2.5-3b` output against human ground-truth recordings for pure HI, pure BN, short utterances, and EN–HI / EN–BN code-switching.
-4. **English-only user-facing transcript verification**: Confirm zero Hindi/Bengali script leaks in live `MeetAttendeePage`, `HistoryPage`, `OverviewSection`, and exported reports while keeping internal `raw_text` auditability.
-5. **Real multi-participant Google Meet validation**: Conduct consenting `2`-, `3`-, and `5`-participant sessions covering joins/leaves, interruptions, overlaps, and report evidence linking.
-6. **GPU stability & resource monitoring**: Verify sustained stability under combined Chrome Meet + Whisper CUDA + Qwen3B translator (`~3.2 GB / 4.0 GB` VRAM, `7.37 GiB` RAM) including graceful `-ngl 22` / CPU fallback under memory pressure.
-7. **Long-duration meeting stability**: Run `30–60+ minute` live Meet soak tests (with WebRTC video + CUDA transcription + translation active) verifying zero `whisper-server.exe` / `llama-server.exe` leaks and bounded memory growth.
+### First Alpha Pre-Release (`0.2.0-alpha.1`)
+- Repository manifests (`VERSION`, `apps/desktop/package.json`, `package-lock.json`, `Cargo.toml`, `Cargo.lock`, `tauri.conf.json`) are synchronized at **`0.2.0-alpha.1`** for annotated Git tag `v0.2.0-alpha.1` (`alpha` channel pre-release).
+- **Retained Architectural & Multilingual Known Limitations** *(transparent alpha release notes — see [`CHANGELOG.md`](CHANGELOG.md))*:
+  - Fast Hindi, short Bengali utterances (`bn_short`), and dense Hinglish/Banglish code-switching can still incur occasional ASR or proper-noun inaccuracies (`segments.raw_text` and inline speaker/transcript correction remain available).
+  - Dual CUDA (`Whisper Turbo` + `Qwen2.5-3B` translator) runs near `~3.2 GB / 4.0 GB` VRAM on GTX 1650 (`~7.37 GiB` RAM), automatically stepping down via `-ngl 22` / CPU fallback under VRAM pressure.
+  - Google Meet commonly delivers pooled remote audio rather than guaranteed isolated per-participant WebRTC tracks; ambiguous speech collisions conservatively retain `Unknown participant`.
 
 ### Future Milestones (Planned, Not Implemented)
 - **Milestone 6**: Cross-meeting commitment state machine & overdue accountability view (`origin_action_item_id` lineage, pre-meeting open-commitment surfacing).
